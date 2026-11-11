@@ -2,11 +2,45 @@
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <types>
         <members>ScArchAdminController</members>
+        <members>ScArchAdminControllerTest</members>
         <members>ScArchArchiveBatch</members>
+        <members>ScArchArchiveConfigTriggerHandler</members>
+        <members>ScArchArchiveConfigTriggerTest</members>
         <members>ScArchArchiveScheduler</members>
         <members>ScArchArchiveService</members>
+        <members>ScArchArchiveServiceTest</members>
         <members>ScArchGenericDataTableController</members>
+        <members>ScArchGenericDataTableControllerTest</members>
+        <members>ScArchSecurity</members>
+        <members>ScArchSecurityTest</members>
         <name>ApexClass</name>
+    </types>
+    <types>
+        <members>ScArchArchiveConfigTrigger</members>
+        <name>ApexTrigger</name>
+    </types>
+    <types>
+        <members>scArch</members>
+        <name>CustomApplication</name>
+    </types>
+    <types>
+        <members>scArch_Admin_Config__c</members>
+        <members>scArch_Archive_Configuration__c</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>scArch_Admin</members>
+        <members>scArch_User</members>
+        <name>CustomPermission</name>
+    </types>
+    <types>
+        <members>scArch_Admin_Center</members>
+        <members>scArch_Archive_Configuration__c</members>
+        <name>CustomTab</name>
+    </types>
+    <types>
+        <members>scArch_Server</members>
+        <name>ExternalCredential</name>
     </types>
     <types>
         <members>scArchAdminCenter</members>
@@ -16,10 +50,14 @@
         <name>LightningComponentBundle</name>
     </types>
     <types>
-        <members>InContact_Call_Log__c</members>
-        <members>scArch_Admin_Config__c</members>
-        <members>scArch_Archive_Configuration__c</members>
-        <name>CustomObject</name>
+        <members>scArch_API</members>
+        <members>scArch_API_v2</members>
+        <name>NamedCredential</name>
     </types>
-    <version>60.0</version>
+    <types>
+        <members>scArch_Admin</members>
+        <members>scArch_User</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>66.0</version>
 </Package>

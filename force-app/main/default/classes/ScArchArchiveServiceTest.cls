@@ -304,7 +304,8 @@ private class ScArchArchiveServiceTest {
 
         System.assertEquals(true, saved);
         System.assertEquals('client-123', loaded.get('clientId'));
-        System.assertEquals('secret-456', loaded.get('clientSecret'));
+        System.assertEquals(null, loaded.get('clientSecret'), 'Secrets must never be returned to the UI');
+        System.assertEquals(true, loaded.get('hasClientSecret'));
         System.assertEquals('Contoso', loaded.get('clientName'));
     }
 
@@ -319,7 +320,7 @@ private class ScArchArchiveServiceTest {
                 return response;
             }
 
-            if (request.getEndpoint().contains('/api/v2/archive/scArchCreateArchiveJob')) {
+            if (request.getEndpoint().contains('scArch_API_v2/archive/scArchCreateArchiveJob')) {
                 response.setBody('{"code":"0","message":"success","data":{"status":"Accepted","jobId":"job_123"}}');
                 return response;
             }

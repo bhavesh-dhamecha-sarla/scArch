@@ -50,7 +50,7 @@ public with sharing class ScArchArchiveBatch implements Database.Batchable<scArc
                     parentConfig.Last_Archive_Date__c = System.now();
                     updates.add(parentConfig);
                 } else {
-                    System.debug('Archive push failed for ' + parentConfig.Object_Name__c + ' with status ' + response.getStatusCode() + ' and body: ' + response.getBody());
+                    System.debug('Archive push failed for ' + parentConfig.Object_Name__c + ' with status ' + response.getStatusCode());
                 }
             } catch (Exception e) {
                 System.debug('Archive push exception for ' + parentConfig.Object_Name__c + ': ' + e.getMessage());

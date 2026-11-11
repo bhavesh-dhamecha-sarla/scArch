@@ -1,4 +1,8 @@
 public with sharing class ScArchArchiveService {
+    // Named Credentials shipped with the package. Both point at the scArch server and share
+    // the scArch_Server External Credential; the subscriber sets the URL only in the Named Credential.
+    public static final String DEFAULT_NAMED_CREDENTIAL = 'scArch_API';
+    public static final String V2_NAMED_CREDENTIAL = 'scArch_API_v2';
     public class ArchiveResult {
         public Id configId;
         public Boolean success;
@@ -7,7 +11,9 @@ public with sharing class ScArchArchiveService {
 
     public static String getDefaultNamedCredential() {
         scArch_Admin_Config__c mainSetting = scArch_Admin_Config__c.getInstance('Default');
-        return mainSetting != null ? mainSetting.Named_Credential__c : null;
+        return mainSetting != null && String.isNotBlank(mainSetting.Named_Credential__c)
+            ? mainSetting.Named_Credential__c
+            : DEFAULT_NAMED_CREDENTIAL;
     }
 
     public static Boolean isSandboxOrganization() {
@@ -122,24 +128,21 @@ public with sharing class ScArchArchiveService {
             throw new IllegalArgumentException('Registration credentials are required before sending a describe-driven archive job.');
         }
 
-        String accessToken = getOdooAccessTokenFromPublicApi(mainSetting.Registered_User_Id__c, mainSetting.Registered_Password__c);
+        String tokenCredential = String.isBlank(namedCredentialName) ? getDefaultNamedCredential() : namedCredentialName;
+        String accessToken = getOdooAccessToken(tokenCredential, mainSetting.Registered_User_Id__c, mainSetting.Registered_Password__c);
 
         HttpRequest request = new HttpRequest();
-        request.setEndpoint('https://scarchdev.freemyip.com/api/v2/archive/scArchCreateArchiveJob');
+        request.setEndpoint('callout:' + V2_NAMED_CREDENTIAL + '/archive/scArchCreateArchiveJob');
         request.setMethod('POST');
         request.setHeader('Content-Type', 'application/json');
         request.setHeader('Authorization', 'Bearer ' + accessToken);
+        request.setHeader('X-Principal', 'scArch_Principal');
         request.setBody(payloadJson);
-
-        System.debug('ScArch describe-driven archive request endpoint: ' + request.getEndpoint());
-        System.debug('ScArch describe-driven archive request headers: ' + request.getHeader('Content-Type') + '; Authorization=Bearer ' + accessToken.substring(0, Math.min(accessToken.length(), 12)) + '...');
-        System.debug('ScArch describe-driven archive request body: ' + payloadJson);
 
         Http http = new Http();
         HttpResponse response = http.send(request);
 
         System.debug('ScArch describe-driven archive response status: ' + response.getStatusCode());
-        System.debug('ScArch describe-driven archive response body: ' + response.getBody());
 
         return response;
     }
@@ -164,14 +167,11 @@ public with sharing class ScArchArchiveService {
         request.setHeader('X-Principal', 'scArch_Principal');
         request.setBody(payloadJson);
 
-        System.debug('ScArch archive request endpoint: callout:' + namedCredentialName + '/archive/scArchCreateArchiveJob');
-        System.debug('ScArch archive request body: ' + payloadJson);
 
         Http http = new Http();
         HttpResponse response = http.send(request);
 
         System.debug('ScArch archive response status: ' + response.getStatusCode());
-        System.debug('ScArch archive response body: ' + response.getBody());
 
         return response;
     }
@@ -199,14 +199,11 @@ public with sharing class ScArchArchiveService {
         request.setHeader('X-Principal', 'scArch_Principal');
         request.setBody(payloadJson);
 
-        System.debug('ScArch archive update request endpoint: callout:' + namedCredentialName + '/archive/jobs/' + jobId + '/scArchUpdateArchiveJob');
-        System.debug('ScArch archive update request body: ' + payloadJson);
 
         Http http = new Http();
         HttpResponse response = http.send(request);
 
         System.debug('ScArch archive update response status: ' + response.getStatusCode());
-        System.debug('ScArch archive update response body: ' + response.getBody());
 
         return response;
     }
@@ -245,53 +242,6 @@ public with sharing class ScArchArchiveService {
         Map<String, Object> data = (Map<String, Object>) dataObj;
         if (data == null || !data.containsKey('access_token')) {
             throw new CalloutException('Token response did not include access_token.');
-        }
-
-        return String.valueOf(data.get('access_token'));
-    }
-
-    public static String getOdooAccessTokenFromPublicApi(String userId, String password) {
-        HttpRequest request = new HttpRequest();
-        request.setEndpoint('https://scarchdev.freemyip.com/api/v1/auth/scArchToken');
-        request.setMethod('POST');
-        request.setHeader('Content-Type', 'application/json');
-        request.setHeader('X-Principal', 'scArch_Principal');
-
-        String tokenRequestBody = JSON.serialize(new Map<String, Object>{
-            'userId' => userId,
-            'password' => password
-        });
-        request.setBody(tokenRequestBody);
-
-        System.debug('ScArch token request endpoint: ' + request.getEndpoint());
-        System.debug('ScArch token request body: ' + tokenRequestBody);
-
-        Http http = new Http();
-        HttpResponse response = http.send(request);
-
-        System.debug('ScArch token response status: ' + response.getStatusCode());
-        System.debug('ScArch token response body: ' + response.getBody());
-
-        if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
-            throw new CalloutException('Token request failed with status ' + response.getStatusCode() + '.');
-        }
-
-        Map<String, Object> responseBody = (Map<String, Object>) JSON.deserializeUntyped(response.getBody());
-        if (responseBody == null || !responseBody.containsKey('code')) {
-            throw new CalloutException('Token response did not include a code.');
-        }
-
-        String code = String.valueOf(responseBody.get('code'));
-        String message = responseBody.containsKey('message') ? String.valueOf(responseBody.get('message')) : '';
-        Object dataObj = responseBody.get('data');
-
-        if (code != '0' || dataObj == null) {
-            throw new AuraHandledException(String.isBlank(message) ? 'Token request failed.' : message);
-        }
-
-        Map<String, Object> data = (Map<String, Object>) dataObj;
-        if (data == null || !data.containsKey('access_token')) {
-            throw new AuraHandledException('Token response did not include access_token.');
         }
 
         return String.valueOf(data.get('access_token'));
@@ -496,7 +446,29 @@ public with sharing class ScArchArchiveService {
         return fieldMetadata;
     }
 
+    // Only allow real, queryable sObject / field API names into dynamic SOQL.
+    @TestVisible
+    private static String requireQueryableObject(String objectName) {
+        Schema.SObjectType sType = String.isBlank(objectName) ? null : Schema.getGlobalDescribe().get(objectName);
+        if (sType == null || !sType.getDescribe().isQueryable()) {
+            throw new IllegalArgumentException('Object is not available for archiving: ' + objectName);
+        }
+        return sType.getDescribe().getName();
+    }
+
+    @TestVisible
+    private static String requireField(String objectName, String fieldName) {
+        Schema.SObjectField field = String.isBlank(fieldName)
+            ? null
+            : Schema.getGlobalDescribe().get(objectName).getDescribe().fields.getMap().get(fieldName);
+        if (field == null) {
+            throw new IllegalArgumentException('Field ' + fieldName + ' does not exist on ' + objectName);
+        }
+        return field.getDescribe().getName();
+    }
+
     public static List<SObject> queryArchiveRecords(String objectName, Date firstArchiveDate, Datetime lastArchiveDate) {
+        objectName = requireQueryableObject(objectName);
         List<String> fields = getQueryableFieldNames(objectName);
         String fieldList = String.join(fields, ', ');
 
@@ -514,10 +486,13 @@ public with sharing class ScArchArchiveService {
             query += ' WHERE ' + String.join(whereClauses, ' AND ');
         }
 
-        return Database.query(query);
+        // USER_MODE enforces the running user's object, field and sharing access.
+        return Database.query(query, AccessLevel.USER_MODE);
     }
 
     public static List<SObject> queryChildRecords(String childObjectName, String childForeignKey, Set<Id> parentIds, Date firstArchiveDate, Datetime lastArchiveDate) {
+        childObjectName = requireQueryableObject(childObjectName);
+        childForeignKey = requireField(childObjectName, childForeignKey);
         List<String> fields = getQueryableFieldNames(childObjectName);
         if (!fields.contains(childForeignKey)) {
             fields.add(childForeignKey);
@@ -535,7 +510,7 @@ public with sharing class ScArchArchiveService {
         }
 
         String query = 'SELECT ' + fieldList + ' FROM ' + childObjectName + ' WHERE ' + String.join(whereClauses, ' AND ');
-        return Database.query(query);
+        return Database.query(query, AccessLevel.USER_MODE);
     }
 
     public static String formatDatetimeLiteral(Datetime dt) {

@@ -56,6 +56,7 @@ export default class ScArchAdminCenter extends LightningElement {
     clientName = '';
     clientId = '';
     clientSecret = '';
+    hasClientSecret = false;
     licenseKey = '';
 
     // Webserver Setup
@@ -214,7 +215,8 @@ export default class ScArchAdminCenter extends LightningElement {
         this.isAdminConfigLoaded = true;
         this.clientName = data.clientName || '';
         this.clientId = data.clientId || '';
-        this.clientSecret = data.clientSecret || '';
+        this.clientSecret = '';
+        this.hasClientSecret = data.hasClientSecret === true;
         this.licenseKey = data.licenseKey || '';
         this.productKey = data.productKey || '';
         this.registrationStatus = data.registrationStatus || '';
@@ -1151,6 +1153,10 @@ export default class ScArchAdminCenter extends LightningElement {
         this.clientId = event.target.value;
     }
 
+    get clientSecretPlaceholder() {
+        return this.hasClientSecret ? 'Saved. Leave blank to keep the current secret.' : '';
+    }
+
     handleClientSecretInput(event) {
         this.clientSecret = event.target.value;
     }
@@ -1196,7 +1202,7 @@ export default class ScArchAdminCenter extends LightningElement {
             return;
         }
 
-        if (!this.clientSecret) {
+        if (!this.clientSecret && !this.hasClientSecret) {
             this.dispatchEvent(
                 new ShowToastEvent({
                     title: 'Missing Client Secret',
