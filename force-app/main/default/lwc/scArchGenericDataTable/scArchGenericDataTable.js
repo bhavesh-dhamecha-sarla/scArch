@@ -3,7 +3,7 @@ import getPagedApiData from '@salesforce/apex/ScArchGenericDataTableController.g
 import getFieldNamesForFieldSet from '@salesforce/apex/ScArchGenericDataTableController.getFieldNamesForFieldSet';
 
 export default class ScArchGenericDataTable extends LightningElement {
-    _objectName = 'InContact_Call_Log__c';
+    _objectName = '';
     _endpointPath = '/archive/read/scArchQuery';
     _fieldSetName = '';
     _dateRangeJson = '';

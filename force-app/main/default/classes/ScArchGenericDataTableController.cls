@@ -16,7 +16,7 @@ public with sharing class ScArchGenericDataTableController {
             FROM scArch_Archive_Configuration__c
             WHERE Object_Name__c != null
             AND Is_Parent__c = true
-            ORDER BY Object_Name__c
+            WITH USER_MODE ORDER BY Object_Name__c
         ];
 
         List<ObjectOption> options = new List<ObjectOption>();
@@ -86,7 +86,7 @@ public with sharing class ScArchGenericDataTableController {
             FROM scArch_Archive_Configuration__c
             WHERE Object_Name__c = :objectName
             AND Is_Parent__c = true
-            ORDER BY LastModifiedDate DESC, CreatedDate DESC
+            WITH USER_MODE ORDER BY LastModifiedDate DESC, CreatedDate DESC
             LIMIT 1
         ];
 
@@ -150,6 +150,7 @@ public with sharing class ScArchGenericDataTableController {
         Integer page,
         Integer pageSize
     ) {
+        ScArchSecurity.requireUser();
         try {
             if (String.isBlank(objectName)) {
                 throw new AuraHandledException('Object name is required.');
@@ -203,14 +204,11 @@ public with sharing class ScArchGenericDataTableController {
             String serializedPayload = JSON.serialize(payload);
             request.setBody(serializedPayload);
 
-            System.debug('ScArch generic table request endpoint: callout:' + namedCredentialName + normalizedEndpoint);
-            System.debug('ScArch generic table request body: ' + serializedPayload);
 
             Http http = new Http();
             HttpResponse response = http.send(request);
 
             System.debug('ScArch generic table response status: ' + response.getStatusCode());
-            System.debug('ScArch generic table response body: ' + response.getBody());
 
             if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
                 throw new AuraHandledException('External API returned status ' + response.getStatusCode() + ': ' + response.getBody());

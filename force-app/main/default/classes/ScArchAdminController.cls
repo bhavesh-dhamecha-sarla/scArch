@@ -50,7 +50,7 @@ public with sharing class ScArchAdminController {
         List<scArch_Archive_Configuration__c> parentConfigs = [
             SELECT Id, Name, Object_Name__c, Archive_Frequency__c, Archive_Children__c, First_Archive_Date__c, Last_Archive_Date__c, Field_Set_Name__c
             FROM scArch_Archive_Configuration__c
-            WHERE Name IN :parentConfigNames
+            WHERE Name IN :parentConfigNames WITH USER_MODE
         ];
 
         for (scArch_Archive_Configuration__c parentConfig : parentConfigs) {
@@ -58,7 +58,7 @@ public with sharing class ScArchAdminController {
                 SELECT Object_Name__c
                 FROM scArch_Archive_Configuration__c
                 WHERE Parent_Object__c = :parentConfig.Object_Name__c
-                AND Is_Parent__c = false
+                AND Is_Parent__c = false WITH USER_MODE
             ];
 
             List<String> childObjectNames = new List<String>();
@@ -137,7 +137,7 @@ public with sharing class ScArchAdminController {
 
             HttpResponse response = ScArchArchiveService.sendDescribeDrivenArchiveJob(namedCredentialName, payload);
             if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
-                throw new AuraHandledException('Quick schedule request failed for ' + objectName + ': ' + response.getBody());
+                throw new AuraHandledException('Quick schedule request failed for ' + objectName + ' (HTTP ' + response.getStatusCode() + ').');
             }
         }
     }
@@ -461,6 +461,7 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Map<String, Object> getAdminConfiguration() {
+        ScArchSecurity.requireAdmin();
         Map<String, Object> result = new Map<String, Object>();
 
         try {
@@ -470,6 +471,7 @@ public with sharing class ScArchAdminController {
                 result.put('namedCredential', null);
                 result.put('clientId', null);
                 result.put('clientSecret', null);
+                result.put('hasClientSecret', false);
                 result.put('clientName', null);
                 result.put('productKey', null);
                 result.put('registrationStatus', null);
@@ -480,7 +482,9 @@ public with sharing class ScArchAdminController {
 
             result.put('namedCredential', mainSetting.Named_Credential__c);
             result.put('clientId', mainSetting.get('Client_ID__c'));
-            result.put('clientSecret', mainSetting.get('DB_Password__c'));
+            // Never send stored secrets to the browser; the UI only needs to know one is saved.
+            result.put('clientSecret', null);
+            result.put('hasClientSecret', String.isNotBlank((String) mainSetting.get('DB_Password__c')));
             result.put('clientName', mainSetting.get('Client_Name__c'));
             result.put('productKey', mainSetting.Product_Key__c);
             result.put('registrationStatus', mainSetting.Registration_Status__c);
@@ -495,7 +499,7 @@ public with sharing class ScArchAdminController {
                     Is_Parent__c, Archive_Children__c, Has_Documents__c, First_Archive_Date__c, Last_Archive_Date__c,
                     Status__c, Master_Related_Objects__c, Lookup_Related_Objects__c
                 FROM scArch_Archive_Configuration__c
-                ORDER BY Object_Name__c
+                WITH USER_MODE ORDER BY Object_Name__c
             ];
 
             Map<String, List<String>> childNamesByRowKey = new Map<String, List<String>>();
@@ -531,6 +535,7 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Boolean saveQuickSchedule(String configJson) {
+        ScArchSecurity.requireAdmin();
         try {
             Map<String, Object> config = (Map<String, Object>) JSON.deserializeUntyped(configJson);
             List<Object> configuredObjects = config.get('objectEntries') instanceof List<Object>
@@ -567,7 +572,7 @@ public with sharing class ScArchAdminController {
                         Is_Parent__c, Status__c
                     FROM scArch_Archive_Configuration__c
                     WHERE Object_Name__c IN :objectNames
-                    ORDER BY Is_Parent__c DESC, LastModifiedDate DESC
+                    WITH USER_MODE ORDER BY Is_Parent__c DESC, LastModifiedDate DESC
                 ]) {
                     if (!existingConfigByObject.containsKey(existingConfig.Object_Name__c)) {
                         existingConfigByObject.put(existingConfig.Object_Name__c, existingConfig);
@@ -650,7 +655,7 @@ public with sharing class ScArchAdminController {
                     childConfigsToDelete.addAll([
                         SELECT Id, Name, Object_Name__c, Parent_Object__c
                         FROM scArch_Archive_Configuration__c
-                        WHERE Parent_Object__c = :objectName
+                        WHERE Parent_Object__c = :objectName WITH USER_MODE
                     ]);
                 }
 
@@ -692,13 +697,13 @@ public with sharing class ScArchAdminController {
             }
 
             if (!toUpsert.isEmpty()) {
-                upsert toUpsert;
+                upsert as user toUpsert;
             }
             if (!childConfigsToDelete.isEmpty()) {
-                delete childConfigsToDelete;
+                delete as user childConfigsToDelete;
             }
             if (!childConfigsToInsert.isEmpty()) {
-                insert childConfigsToInsert;
+                insert as user childConfigsToInsert;
             }
 
             // The describe-driven endpoint uses the public API path, so a blank Named Credential is valid.
@@ -716,6 +721,7 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Boolean saveObjectDetailConfiguration(String configJson) {
+        ScArchSecurity.requireAdmin();
         try {
             Map<String, Object> config = (Map<String, Object>) JSON.deserializeUntyped(configJson);
 
@@ -799,7 +805,7 @@ public with sharing class ScArchAdminController {
                         SELECT Id, Name, Object_Name__c, Parent_Object__c, Is_Parent__c, Status__c
                         FROM scArch_Archive_Configuration__c
                         WHERE Object_Name__c = :objectName
-                        ORDER BY Is_Parent__c DESC, LastModifiedDate DESC
+                        WITH USER_MODE ORDER BY Is_Parent__c DESC, LastModifiedDate DESC
                         LIMIT 1
                     ];
                     scArch_Archive_Configuration__c existingObjectRow = !existingObjectRows.isEmpty() ? existingObjectRows[0] : null;
@@ -921,10 +927,10 @@ public with sharing class ScArchAdminController {
             }
 
             if (!objectSettingsToUpsert.isEmpty()) {
-                upsert objectSettingsToUpsert;
+                upsert as user objectSettingsToUpsert;
 
                 scArch_Admin_Config__c mainConfig = scArch_Admin_Config__c.getInstance('Default');
-                String namedCredentialName = mainConfig != null ? mainConfig.Named_Credential__c : null;
+                String namedCredentialName = ScArchArchiveService.getDefaultNamedCredential();
                 if (!Test.isRunningTest()
                     && String.isNotBlank(namedCredentialName)
                     && mainConfig != null
@@ -944,7 +950,7 @@ public with sharing class ScArchAdminController {
             }
 
             if (!childSettingsToInsert.isEmpty()) {
-                insert childSettingsToInsert;
+                insert as user childSettingsToInsert;
             }
 
             return true;
@@ -955,11 +961,13 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Boolean saveAdminConfiguration(String configJson) {
+        ScArchSecurity.requireAdmin();
         return saveObjectDetailConfiguration(configJson);
     }
 
     @AuraEnabled
     public static Boolean updateArchiveConfiguration(Id configId, String configJson) {
+        ScArchSecurity.requireAdmin();
         if (configId == null || String.isBlank(configJson)) {
             throw new AuraHandledException('A valid configuration id and payload are required.');
         }
@@ -971,7 +979,7 @@ public with sharing class ScArchAdminController {
                     Is_Parent__c, Archive_Children__c, Has_Documents__c, First_Archive_Date__c, Last_Archive_Date__c
                 FROM scArch_Archive_Configuration__c
                 WHERE Id = :configId
-                LIMIT 1
+                WITH USER_MODE LIMIT 1
             ];
 
             if (existingConfig == null) {
@@ -1012,7 +1020,7 @@ public with sharing class ScArchAdminController {
             existingConfig.First_Archive_Date__c = parseDateValue(firstArchiveDateObj, existingConfig.First_Archive_Date__c);
             existingConfig.Last_Archive_Date__c = parseLastArchiveDateValue(lastArchiveDateObj, existingConfig.Last_Archive_Date__c);
 
-            update existingConfig;
+            update as user existingConfig;
 
             // Remote update callout disabled for now to avoid "uncommitted work pending" errors.
             // If you want to re-enable remote updates later, implement an asynchronous callout
@@ -1034,7 +1042,7 @@ public with sharing class ScArchAdminController {
                     SELECT Id, Object_Name__c, Parent_Object__c, Archive_Frequency__c, Field_Set_Name__c,
                         Is_Parent__c, Archive_Children__c, Has_Documents__c, First_Archive_Date__c, Last_Archive_Date__c
                     FROM scArch_Archive_Configuration__c
-                    WHERE Parent_Object__c = :existingConfig.Object_Name__c
+                    WHERE Parent_Object__c = :existingConfig.Object_Name__c WITH USER_MODE
                 ];
 
                 Set<String> selectedSet = new Set<String>();
@@ -1059,14 +1067,14 @@ public with sharing class ScArchAdminController {
                 }
 
                 if (!childUpdates.isEmpty()) {
-                    delete childUpdates;
+                    delete as user childUpdates;
                 }
 
                 for (String relatedObjectName : selectedSet) {
                     if (String.isBlank(relatedObjectName)) {
                         continue;
                     }
-                    if ([SELECT COUNT() FROM scArch_Archive_Configuration__c WHERE Parent_Object__c = :existingConfig.Object_Name__c AND Object_Name__c = :relatedObjectName LIMIT 1] == 0) {
+                    if ([SELECT COUNT() FROM scArch_Archive_Configuration__c WHERE Parent_Object__c = :existingConfig.Object_Name__c AND Object_Name__c = :relatedObjectName WITH USER_MODE LIMIT 1] == 0) {
                         scArch_Archive_Configuration__c child = new scArch_Archive_Configuration__c();
                         child.Name = existingConfig.Object_Name__c + '_' + relatedObjectName + '_' + String.valueOf(System.now().getTime()) + '_Child';
                         child.Object_Name__c = relatedObjectName;
@@ -1079,7 +1087,7 @@ public with sharing class ScArchAdminController {
                         child.Has_Documents__c = existingConfig.Has_Documents__c;
                         child.First_Archive_Date__c = existingConfig.First_Archive_Date__c;
                         child.Last_Archive_Date__c = existingConfig.Last_Archive_Date__c;
-                        insert child;
+                        insert as user child;
                     }
                 }
             }
@@ -1092,6 +1100,7 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Boolean deleteArchiveConfiguration(Id configId) {
+        ScArchSecurity.requireAdmin();
         if (configId == null) {
             throw new AuraHandledException('A valid configuration id is required.');
         }
@@ -1101,7 +1110,7 @@ public with sharing class ScArchAdminController {
                 SELECT Id, Object_Name__c, Is_Parent__c
                 FROM scArch_Archive_Configuration__c
                 WHERE Id = :configId
-                LIMIT 1
+                WITH USER_MODE LIMIT 1
             ];
 
             List<scArch_Archive_Configuration__c> deleteList = new List<scArch_Archive_Configuration__c>();
@@ -1111,14 +1120,14 @@ public with sharing class ScArchAdminController {
                 List<scArch_Archive_Configuration__c> childConfigs = [
                     SELECT Id
                     FROM scArch_Archive_Configuration__c
-                    WHERE Parent_Object__c = :configToDelete.Object_Name__c
+                    WHERE Parent_Object__c = :configToDelete.Object_Name__c WITH USER_MODE
                 ];
                 if (!childConfigs.isEmpty()) {
                     deleteList.addAll(childConfigs);
                 }
             }
 
-            delete deleteList;
+            delete as user deleteList;
             return true;
         } catch (Exception e) {
             throw new AuraHandledException('Failed to delete schedule configuration: ' + e.getMessage());
@@ -1177,6 +1186,7 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled(cacheable=true)
     public static Map<String, Object> getCompanyInformation() {
+        ScArchSecurity.requireAdmin();
         Map<String, Object> result = new Map<String, Object>();
 
         try {
@@ -1212,10 +1222,11 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Map<String, Object> registerOrg(String firstName, String lastName, String email, Boolean dataHosted, String companyName, String companyTimeZone) {
+        ScArchSecurity.requireAdmin();
         try {
             Organization org = [SELECT Id, IsSandbox, Name FROM Organization LIMIT 1];
             scArch_Admin_Config__c mainSetting = scArch_Admin_Config__c.getInstance('Default');
-            String namedCredential = mainSetting != null ? mainSetting.Named_Credential__c : null;
+            String namedCredential = ScArchArchiveService.getDefaultNamedCredential();
 
             if (String.isBlank(namedCredential)) {
                 throw new AuraHandledException('Named Credential must be configured before registration.');
@@ -1333,10 +1344,11 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Map<String, Object> registerInstance(String runtimeKey, String runtimeToken, String apiVersion) {
+        ScArchSecurity.requireAdmin();
         try {
             Organization org = [SELECT Id, IsSandbox, Name FROM Organization LIMIT 1];
             scArch_Admin_Config__c mainSetting = scArch_Admin_Config__c.getInstance('Default');
-            String namedCredential = mainSetting != null ? mainSetting.Named_Credential__c : null;
+            String namedCredential = ScArchArchiveService.getDefaultNamedCredential();
 
             if (String.isBlank(namedCredential)) {
                 throw new AuraHandledException('Named Credential must be configured before instance registration.');
@@ -1388,14 +1400,11 @@ public with sharing class ScArchAdminController {
             request.setHeader('Authorization', 'Bearer ' + accessToken);
             request.setBody(JSON.serialize(payload));
 
-            System.debug('ScArch registerInstance request endpoint: ' + endpointUrl);
-            System.debug('ScArch registerInstance request body: ' + request.getBody());
 
             Http http = new Http();
             HttpResponse response = http.send(request);
 
             System.debug('ScArch registerInstance response status: ' + response.getStatusCode());
-            System.debug('ScArch registerInstance response body: ' + response.getBody());
 
             if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
                 throw new AuraHandledException('Instance registration call failed with status ' + response.getStatusCode());
@@ -1437,6 +1446,7 @@ public with sharing class ScArchAdminController {
 
     @AuraEnabled
     public static Map<String, Object> renewSubscription(String productKey) {
+        ScArchSecurity.requireAdmin();
         try {
             if (String.isBlank(productKey)) {
                 throw new AuraHandledException('Product key is required for renewal.');
@@ -1444,7 +1454,7 @@ public with sharing class ScArchAdminController {
 
             Organization org = [SELECT Id FROM Organization LIMIT 1];
             scArch_Admin_Config__c mainSetting = scArch_Admin_Config__c.getInstance('Default');
-            String namedCredential = mainSetting != null ? mainSetting.Named_Credential__c : null;
+            String namedCredential = ScArchArchiveService.getDefaultNamedCredential();
 
             if (String.isBlank(namedCredential)) {
                 throw new AuraHandledException('Named Credential must be configured before subscription renewal.');

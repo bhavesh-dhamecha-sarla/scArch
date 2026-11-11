@@ -9,7 +9,7 @@
     </targets>
     <targetConfigs>
         <targetConfig targets="lightning__AppPage,lightning__HomePage,lightning__RecordPage">
-            <property name="objectName" type="String" label="Object Name" default="InContact_Call_Log__c" />
+            <property name="objectName" type="String" label="Object Name" default="" />
             <property name="fieldSetName" type="String" label="Field Set API Name" default="" />
             <property name="dateRangeJson" type="String" label="Date Range JSON" default="" />
             <property name="sortJson" type="String" label="Sort JSON" default='[{&quot;field&quot;:&quot;Id&quot;,&quot;direction&quot;:&quot;asc&quot;}]' />
