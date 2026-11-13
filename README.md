@@ -17,7 +17,8 @@ Admin Center (LWC) ──► Configuration objects
         ▼                                           /init/scArchRegistration
 Apex controller / nightly batch ──archive job──►    /archive/scArchCreateArchiveJob
                                                     (pulls records via integration user,
-                                                     writes them to the archive DB)
+                                                     writes them to the archive DB, then
+                                                     deletes them from SF via Bulk API)
 Archived Data table (LWC) ◄──paged results──        /archive/read/scArchQuery
 ```
 
@@ -74,6 +75,5 @@ Pre-release. Open items before the first managed-package version:
 
 - Register a namespace and set it in `sfdx-project.json`
 - Set the production server URL on the `scArch_API` / `scArch_API_v2` Named Credentials
-- Job run tracking, deletion of archived records after server confirmation,
-  per-object frequency handling, failure notifications
+- Job run tracking, per-object frequency handling, failure notifications
 - Apex test coverage ≥ 85% and LWC Jest tests

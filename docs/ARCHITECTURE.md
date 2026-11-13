@@ -14,6 +14,11 @@ Salesforce never sends record data in the main flow. It sends a **job
 description** (object, fields, date range, child relationships) and the server
 pulls the data.
 
+**Deletion:** once a job's archive is complete, the scArch server (FastAPI)
+deletes the archived records from Salesforce using the **Bulk API** as the
+integration user. No deletion logic lives in this repo by design; records are
+never deleted before the archive copy is confirmed.
+
 ## 2. Components
 
 ### Apex
@@ -152,8 +157,6 @@ Callout tests match on endpoint fragments such as `scArch_API_v2/archive/scArchC
 ## 9. Known gaps
 
 - No job-run tracking object; failures only reach debug logs.
-- Records are not deleted from Salesforce after archiving (or this happens
-  server-side — to be confirmed).
 - Batch ignores `Archive_Frequency__c` and `Status__c`; one token + one job
   callout per configuration (callout limits at scale).
 - Two job-submission paths (describe-driven v2 and legacy record push) — pick one.
