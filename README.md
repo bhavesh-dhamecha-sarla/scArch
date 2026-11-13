@@ -1,18 +1,79 @@
-# Salesforce DX Project: Next Steps
+# scArch — Salesforce Data Archiving
 
-Now that you’ve created a Salesforce DX project, what’s next? Here are some documentation resources to get you started.
+scArch moves old, high-volume Salesforce records out of the org into an external
+archive database, on a schedule, and lets users view the archived data again from
+inside Salesforce. It frees data storage without losing access to history.
 
-## How Do You Plan to Deploy Your Changes?
+This repository is the **Salesforce side** of scArch: setup UI, configuration
+objects, scheduling and the archived-data viewer. The **scArch server** (separate
+codebase) performs the archive itself: it logs into the org with an integration
+user, reads the records and stores them in the archive database.
 
-Do you want to deploy a set of changes, or create a self-contained application? Choose a [development model](https://developer.salesforce.com/tools/vscode/en/user-guide/development-models).
+```
+Salesforce org (this repo)                         scArch server (external)
+──────────────────────────                         ────────────────────────
+Admin Center (LWC) ──► Configuration objects
+        │                                           /auth/scArchToken
+        ▼                                           /init/scArchRegistration
+Apex controller / nightly batch ──archive job──►    /archive/scArchCreateArchiveJob
+                                                    (pulls records via integration user,
+                                                     writes them to the archive DB)
+Archived Data table (LWC) ◄──paged results──        /archive/read/scArchQuery
+```
 
-## Configure Your Salesforce DX Project
+## Documentation
 
-The `sfdx-project.json` file contains useful configuration information for your project. See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm) in the _Salesforce DX Developer Guide_ for details about this file.
+| Guide | For |
+|---|---|
+| [Installation & Admin Guide](docs/ADMIN_GUIDE.md) | Deploying scArch, configuring credentials, registering the org, scheduling objects, giving users access |
+| [Architecture & Developer Guide](docs/ARCHITECTURE.md) | How the code fits together, data model, server API contract, security model, testing |
 
-## Read All About It
+## Repository layout
 
-- [Salesforce Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
-- [Salesforce CLI Setup Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_intro.htm)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/cli_reference.htm)
+```
+force-app/main/default/         Packaged scArch metadata
+  applications/                 scArch Lightning app
+  classes/                      Apex (controllers, service, batch, scheduler, security) + tests
+  customPermissions/            scArch_Admin, scArch_User
+  externalCredentials/          scArch_Server (identity for server callouts)
+  lwc/                          scArchAdminCenter, scArchGenericDataTable,
+                                scArchArchiveObjectTable, scArchFieldPicker
+  namedCredentials/             scArch_API (v1), scArch_API_v2
+  objects/                      scArch_Admin_Config__c, scArch_Archive_Configuration__c
+  permissionsets/               scArch_Admin, scArch_User
+  tabs/                         Admin Center, Archive Configurations
+  triggers/                     ScArchArchiveConfigTrigger
+sample-data/                    Demo objects (Payment_*, InContact_Call_Log__c) — NOT packaged
+manifest/package.xml            Full deploy manifest
+config/                         Scratch org definition
+```
+
+## Quick start (developers)
+
+Prerequisites: Salesforce CLI (`sf`), Node.js 18+, a Dev Hub.
+
+```bash
+npm install
+sf org create scratch -f config/project-scratch-def.json -a scarch-dev -d
+sf project deploy start --source-dir force-app
+sf project deploy start --source-dir sample-data        # optional demo objects
+sf org assign permset -n scArch_Admin
+sf apex run test --test-level RunLocalTests --wait 10
+sf org open --path lightning/n/scArch_Admin_Center
+```
+
+Then follow [Admin Guide → Configure](docs/ADMIN_GUIDE.md#3-configure-the-server-connection)
+to point the Named Credentials at your scArch server.
+
+Linting and formatting: `npm run lint`, `npm run prettier`, LWC tests: `npm test`.
+Husky runs Prettier and ESLint on staged files before each commit.
+
+## Status
+
+Pre-release. Open items before the first managed-package version:
+
+- Register a namespace and set it in `sfdx-project.json`
+- Set the production server URL on the `scArch_API` / `scArch_API_v2` Named Credentials
+- Job run tracking, deletion of archived records after server confirmation,
+  per-object frequency handling, failure notifications
+- Apex test coverage ≥ 85% and LWC Jest tests
