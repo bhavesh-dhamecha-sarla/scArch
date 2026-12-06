@@ -25,45 +25,43 @@ never deleted before the archive copy is confirmed.
 
 | Class | Role |
 |---|---|
-| `ScArchAdminController` | Backend for the Admin Center. Schema discovery (objects, fields, child and lookup relationships), save/update/delete of configurations, registration, client-instance and subscription callouts. Submits archive jobs in `@future` methods after saves. |
-| `ScArchArchiveService` | Builds the archive job payload, obtains server tokens, sends create/update job requests. Also holds the legacy "query and send records" path and the dynamic-SOQL helpers. |
-| `ScArchArchiveBatch` | Batch over parent Archive Configurations; sends a job per configuration and stamps `Last_Archive_Date__c`. |
-| `ScArchArchiveScheduler` | Schedulable wrapper; `scheduleDaily()` registers the batch for 02:00. |
-| `ScArchArchiveConfigTriggerHandler` | On insert of a parent configuration, creates child configurations for each queryable cascade-delete child object. |
-| `ScArchGenericDataTableController` | Backend for the archived-data table: object options, column metadata from field sets, paged read calls to the server. |
-| `ScArchSecurity` | Central permission checks (`requireAdmin`, `requireUser`). |
+| `AdminController` | Backend for the Admin Center. Schema discovery (objects, fields, child and lookup relationships), save/update/delete of configurations, registration, client-instance and subscription callouts. Submits archive jobs in `@future` methods after saves. |
+| `ArchiveService` | Builds the archive job payload, obtains server tokens, sends create/update job requests. Also holds the legacy "query and send records" path and the dynamic-SOQL helpers. |
+| `ArchiveBatch` | Batch over parent Archive Configurations; sends a job per configuration and stamps `Last_Archive_Date__c`. |
+| `ArchiveScheduler` | Schedulable wrapper; `scheduleDaily()` registers the batch for 02:00. |
+| `ArchiveConfigTriggerHandler` | On insert of a parent configuration, creates child configurations for each queryable cascade-delete child object. |
+| `ArchivedDataController` | Backend for the archived-data table: object options, column metadata from field sets, paged read calls to the server. |
+| `AccessControl` | Central permission checks (`requireAdmin`, `requireUser`). |
 
 ### Lightning Web Components
 
 | Component | Role |
 |---|---|
-| `scArchAdminCenter` | Nine-tab admin console (registration → scheduled jobs). Also exposed as the *scArch Admin Center* tab. |
-| `scArchFieldPicker` | Field selection used by Object Details. |
-| `scArchArchiveObjectTable` | Scheduled-jobs list with edit/delete. |
-| `scArchGenericDataTable` | Reusable paged table of archived records for App/Home/Record pages. |
+| `adminCenter` | Nine-tab admin console (registration → scheduled jobs). Also exposed as the *scArch Admin Center* tab. |
+| `fieldPicker` | Field selection used by Object Details. |
+| `archiveObjectTable` | Scheduled-jobs list with edit/delete. |
+| `archivedDataTable` | Reusable paged table of archived records for App/Home/Record pages. |
 
 ### Trigger
 
-`ScArchArchiveConfigTrigger` (after insert on `scArch_Archive_Configuration__c`) → handler above.
+`ArchiveConfigTrigger` (after insert on `Archive_Configuration__c`) → handler above.
 
 ## 3. Data model
 
-### `scArch_Admin_Config__c` — protected hierarchy custom setting (one `Default` record)
+### `Admin_Config__c` — protected hierarchy custom setting (one `Default` record)
 
 | Field | Purpose |
 |---|---|
 | `Registration_Status__c`, `Product_Key__c`, `License_Key__c` | Registration and licensing |
 | `Registered_User_Id__c`, `Registered_Password__c` | Credentials for `/auth/scArchToken` |
-| `Client_Name__c`, `Client_ID__c`, `Client_Secret__c` | Client instance details |
-| `Named_Credential__c` | Optional override; blank → `scArch_API` |
-| `DB_Host__c`, `DB_Port__c`, `DB_Name__c`, `DB_User__c`, `DB_Password__c` | Archive database connection |
+| `Client_Name__c`, `Client_ID__c`, `Client_Secret__c` | Client instance details (secret stored only in `Client_Secret__c`) |
+| `Named_Credential__c` | Optional override; blank → `Server_API` |
+| `DB_Host__c`, `DB_Port__c`, `DB_Name__c`, `DB_User__c`, `DB_Password__c` | Archive database connection (password only in `DB_Password__c`) |
 | `SF_Domain__c`, `SF_Username__c`, `SF_Token__c` | Integration user the server logs in as |
 | `Frequency__c`, `Object_Name__c`, `Parent_Object__c`, `Is_Parent__c`, `Is_Child__c`, `Archive_Children__c` | Legacy per-object fields |
 
-> Note: the Admin Center's *Client Secret* input is currently persisted to
-> `DB_Password__c`. Consider moving it to `Client_Secret__c`.
 
-### `scArch_Archive_Configuration__c` — one record per archived object
+### `Archive_Configuration__c` — one record per archived object
 
 | Field | Purpose |
 |---|---|
@@ -80,20 +78,20 @@ never deleted before the archive copy is confirmed.
 ## 4. Main flows
 
 ### Registration
-`Registration Form` → `ScArchAdminController.registerOrg` → `POST callout:scArch_API/init/scArchRegistration` → stores product key and status in the Admin Config.
+`Registration Form` → `AdminController.registerOrg` → `POST callout:Server_API/init/scArchRegistration` → stores product key and status in the Admin Config.
 
 ### Schedule an object (Object Details / Quick Schedule)
-1. Controller upserts `scArch_Archive_Configuration__c` (user mode).
+1. Controller upserts `Archive_Configuration__c` (user mode).
 2. Trigger creates child configurations for cascade-delete children.
-3. `@future(callout=true)` → `ScArchArchiveService`:
-   - `POST callout:scArch_API/auth/scArchToken` → bearer token
-   - `POST callout:scArch_API_v2/archive/scArchCreateArchiveJob` (create) or `PUT …/archive/jobs/<id>` (update)
+3. `@future(callout=true)` → `ArchiveService`:
+   - `POST callout:Server_API/auth/scArchToken` → bearer token
+   - `POST callout:Server_API_v2/archive/scArchCreateArchiveJob` (create) or `PUT …/archive/jobs/<id>` (update)
 
 ### Nightly run
-`ScArchArchiveScheduler` → `ScArchArchiveBatch` → one job per parent configuration → stamps `Last_Archive_Date__c`.
+`ArchiveScheduler` → `ArchiveBatch` → one job per parent configuration → stamps `Last_Archive_Date__c`.
 
 ### View archived data
-`scArchGenericDataTable` → `ScArchGenericDataTableController.getPagedApiData` → `POST callout:scArch_API/archive/read/scArchQuery` → rows + paging info.
+`archivedDataTable` → `ArchivedDataController.getPagedApiData` → `POST callout:Server_API/archive/read/scArchQuery` → rows + paging info.
 
 ## 5. Server API contract
 
@@ -122,9 +120,10 @@ All requests send `Authorization: Bearer <token>` (except the token call) and
 
 | Concern | Implementation |
 |---|---|
-| Endpoints | Only via Named Credentials `scArch_API` / `scArch_API_v2`, authenticated through External Credential `scArch_Server` (principal `scArch_Principal`). No hard-coded hosts. |
-| Who can configure | `ScArchSecurity.requireAdmin()` on every admin `@AuraEnabled` method: `scArch_Admin` custom permission or Modify All Data. |
-| Who can view archives | `ScArchSecurity.requireUser()`: `scArch_User` or admin. |
+| Endpoints | Only via Named Credentials `Server_API` / `Server_API_v2`, authenticated through External Credential `Server` (principal `scArch_Principal`). No hard-coded hosts. |
+| Who can configure | `AccessControl.requireAdmin()` on every admin `@AuraEnabled` method: `Admin` custom permission or Modify All Data. |
+| Server path for reads | Fixed to `/archive/read/scArchQuery` in Apex; pages cannot change it, and only objects with an Archive Configuration can be read. |
+| Who can view archives | `AccessControl.requireUser()`: `Viewer` or admin. |
 | CRUD/FLS & sharing | Dynamic SOQL runs with `AccessLevel.USER_MODE`; configuration queries use `WITH USER_MODE`; configuration DML uses `as user`. Object and field names are validated against the schema before use in dynamic SOQL. |
 | Secrets | Stored in a protected custom setting; never returned to the browser (UI receives only `hasClientSecret`); not written to debug logs. |
 | Logs | No request/response bodies, tokens or endpoints in `System.debug`. |
@@ -138,15 +137,23 @@ npm test            # LWC Jest
 
 | Test class | Covers |
 |---|---|
-| `ScArchArchiveServiceTest` | Payloads, token/job callouts (HttpCalloutMock), admin config save/load |
-| `ScArchAdminControllerTest` | Admin controller paths |
-| `ScArchArchiveConfigTriggerTest` | Child configuration creation |
-| `ScArchGenericDataTableControllerTest` | Paged reads, column metadata |
-| `ScArchSecurityTest` | Admin pass / standard user blocked |
+| `ArchiveServiceTest` | Payloads, token/job callouts (HttpCalloutMock), admin config save/load |
+| `AdminControllerTest` | Admin controller paths |
+| `ArchiveConfigTriggerTest` | Child configuration creation |
+| `ArchivedDataControllerTest` | Paged reads, column metadata |
+| `AccessControlTest` | Admin pass / standard user blocked |
 
-Callout tests match on endpoint fragments such as `scArch_API_v2/archive/scArchCreateArchiveJob`.
+Callout tests match on endpoint fragments such as `Server_API_v2/archive/scArchCreateArchiveJob`.
 
-## 8. Packaging
+## 8. Naming
+
+API names carry no product prefix; the namespace provides it. With namespace
+`scarch`, `Admin_Config__c` installs as `scarch__Admin_Config__c` and the
+`AdminController` class as `scarch.AdminController`. Labels shown to users keep
+the "scArch" product name. The External Client App `scArch_Integration` keeps its
+name because it is bound to a specific org.
+
+## 9. Packaging
 
 - `sfdx-project.json` defines the 2GP package `scArch` over `force-app`;
   `sample-data` is a non-packaged directory.
@@ -154,7 +161,7 @@ Callout tests match on endpoint fragments such as `scArch_API_v2/archive/scArchC
   `sf package create --name scArch --package-type Managed --path force-app`.
 - Apex is on API 66.0 (`WITH USER_MODE` requires 58+).
 
-## 9. Known gaps
+## 10. Known gaps
 
 - No job-run tracking object; failures only reach debug logs.
 - Batch ignores `Archive_Frequency__c` and `Status__c`; one token + one job

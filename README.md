@@ -35,15 +35,15 @@ Archived Data table (LWC) ◄──paged results──        /archive/read/scAr
 force-app/main/default/         Packaged scArch metadata
   applications/                 scArch Lightning app
   classes/                      Apex (controllers, service, batch, scheduler, security) + tests
-  customPermissions/            scArch_Admin, scArch_User
-  externalCredentials/          scArch_Server (identity for server callouts)
-  lwc/                          scArchAdminCenter, scArchGenericDataTable,
-                                scArchArchiveObjectTable, scArchFieldPicker
-  namedCredentials/             scArch_API (v1), scArch_API_v2
-  objects/                      scArch_Admin_Config__c, scArch_Archive_Configuration__c
-  permissionsets/               scArch_Admin, scArch_User
+  customPermissions/            Admin, Viewer
+  externalCredentials/          Server (identity for server callouts)
+  lwc/                          adminCenter, archivedDataTable,
+                                archiveObjectTable, fieldPicker
+  namedCredentials/             Server_API (v1), Server_API_v2
+  objects/                      Admin_Config__c, Archive_Configuration__c
+  permissionsets/               Admin, Viewer
   tabs/                         Admin Center, Archive Configurations
-  triggers/                     ScArchArchiveConfigTrigger
+  triggers/                     ArchiveConfigTrigger
 sample-data/                    Demo objects (Payment_*, InContact_Call_Log__c) — NOT packaged
 manifest/package.xml            Full deploy manifest
 config/                         Scratch org definition
@@ -58,9 +58,9 @@ npm install
 sf org create scratch -f config/project-scratch-def.json -a scarch-dev -d
 sf project deploy start --source-dir force-app
 sf project deploy start --source-dir sample-data        # optional demo objects
-sf org assign permset -n scArch_Admin
+sf org assign permset -n Admin
 sf apex run test --test-level RunLocalTests --wait 10
-sf org open --path lightning/n/scArch_Admin_Center
+sf org open --path lightning/n/Admin_Center
 ```
 
 Then follow [Admin Guide → Configure](docs/ADMIN_GUIDE.md#3-configure-the-server-connection)
@@ -74,6 +74,6 @@ Husky runs Prettier and ESLint on staged files before each commit.
 Pre-release. Open items before the first managed-package version:
 
 - Register a namespace and set it in `sfdx-project.json`
-- Set the production server URL on the `scArch_API` / `scArch_API_v2` Named Credentials
+- Set the production server URL on the `Server_API` / `Server_API_v2` Named Credentials
 - Job run tracking, per-object frequency handling, failure notifications
 - Apex test coverage ≥ 85% and LWC Jest tests
