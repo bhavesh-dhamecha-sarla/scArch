@@ -40,8 +40,8 @@ What gets installed:
 | Lightning app | scArch |
 | Tabs | scArch Admin Center, Archive Configurations |
 | Permission sets | scArch Admin, scArch User |
-| Named Credentials | scArch_API (v1), scArch_API_v2 |
-| External Credential | scArch_Server |
+| Named Credentials | Server_API (v1), Server_API_v2 |
+| External Credential | Server |
 | Objects | scArch Admin Config (protected custom setting), scArch Archive Configuration |
 
 > The demo objects in `sample-data/` are not part of the app. Deploy them only to
@@ -60,17 +60,17 @@ there are no hard-coded URLs in the code.
    - Confirm the principal **scArch_Principal** exists. Add any authentication
      parameters your scArch server requires.
 3. Leave *Named Credential* in the Admin Center **Webserver Setup** tab blank to use
-   `scArch_API`, or enter another Named Credential name to override it.
+   `Server_API`, or enter another Named Credential name to override it.
 
 ## 4. Assign permissions
 
 | Permission set | Give to | Grants |
 |---|---|---|
-| **scArch Admin** | Admins who set up and schedule archiving | scArch app and tabs, full access to Archive Configurations, the `scArch_Admin` custom permission, use of the scArch_Server credential |
-| **scArch User** | Anyone who should see archived records | Read-only Archive Configurations, the `scArch_User` custom permission, use of the scArch_Server credential |
+| **scArch Admin** | Admins who set up and schedule archiving | scArch app and tabs, full access to Archive Configurations, the `Admin` custom permission, use of the Server credential |
+| **scArch User** | Anyone who should see archived records | Read-only Archive Configurations, the `Viewer` custom permission, use of the Server credential |
 
 ```bash
-sf org assign permset -n scArch_Admin -o <alias> -b <username>
+sf org assign permset -n Admin -o <alias> -b <username>
 ```
 
 Users with **Modify All Data** pass the admin check even without the permission
@@ -108,7 +108,7 @@ The nightly batch sends an archive job for every parent configuration and
 updates its *Last Archive Date*. Schedule it once (runs at 02:00 org time):
 
 ```apex
-ScArchArchiveScheduler.scheduleDaily();
+ArchiveScheduler.scheduleDaily();
 ```
 
 Run it from **Developer Console → Execute Anonymous** as a user with the
@@ -119,11 +119,11 @@ scArch Admin permission set. Check it under **Setup → Scheduled Jobs**.
 
 ## 7. Show archived data to users
 
-The **scArch Archived Data** component (`scArchGenericDataTable`) shows archived
+The **scArch Archived Data** component (`archivedDataTable`) shows archived
 records in a paged table.
 
 1. Edit any App, Home or Record page in Lightning App Builder.
-2. Drag in **scArchGenericDataTable** and set:
+2. Drag in **archivedDataTable** and set:
 
 | Property | Meaning | Default |
 |---|---|---|
@@ -131,7 +131,6 @@ records in a paged table.
 | Field Set API Name | Field set that controls the columns | configured fields |
 | Date Range JSON | Optional fixed date filter | — |
 | Sort JSON | Sort order | `[{"field":"Id","direction":"asc"}]` |
-| Endpoint Path | Server read endpoint | `/archive/read/scArchQuery` |
 | Page Size | Rows per page | 20 |
 | Title | Card title | Archived Data |
 
@@ -143,8 +142,9 @@ Users need the **scArch User** (or Admin) permission set to load data.
 |---|---|
 | "You need the scArch Admin permission set…" | Assign **scArch Admin** to the user. |
 | "You need the scArch User permission set…" | Assign **scArch User** to the viewer. |
-| Callout fails with *Unauthorized endpoint* or no credential | Named Credential URL not set, or the user's permission set lacks access to the scArch_Server principal. |
+| Callout fails with *Unauthorized endpoint* or no credential | Named Credential URL not set, or the user's permission set lacks access to the Server principal. |
 | "Quick schedule request failed … (HTTP 401)" | Server token rejected: check Registered User ID / password and registration status. |
 | "Object is not available for archiving" | The object isn't queryable for the running user, or the API name is wrong. |
+| "No archive is configured for …" | Create an Archive Configuration for that object first. |
 | Archived table is empty | No Archive Configuration for that object yet, or the server hasn't completed the job. |
 | Deploy error about `isNavAutomaticallySaved` | Older copy of `scArch.app-meta.xml`; remove that element. |
