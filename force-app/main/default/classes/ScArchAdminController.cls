@@ -715,6 +715,7 @@ public with sharing class ScArchAdminController {
 
             return true;
         } catch (Exception e) {
+            System.debug(LoggingLevel.ERROR, 'Failed to submit quick schedule: ' + e.getMessage() + ' ' + e.getStackTraceString());
             throw new AuraHandledException('Failed to submit quick schedule: ' + e.getMessage());
         }
     }
@@ -955,6 +956,7 @@ public with sharing class ScArchAdminController {
 
             return true;
         } catch (Exception e) {
+            System.debug(LoggingLevel.ERROR, 'Failed to save configuration: ' + e.getMessage() + ' ' + e.getStackTraceString());
             throw new AuraHandledException('Failed to save configuration: ' + e.getMessage());
         }
     }
@@ -1094,6 +1096,7 @@ public with sharing class ScArchAdminController {
 
             return true;
         } catch (Exception e) {
+            System.debug(LoggingLevel.ERROR, 'Failed to update schedule configuration: ' + e.getMessage() + ' ' + e.getStackTraceString());
             throw new AuraHandledException('Failed to update schedule configuration: ' + e.getMessage());
         }
     }
