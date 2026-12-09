@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Only the components changed or added by the "Fix release blockers for packaging" commit. -->
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <types>
         <members>ScArchAdminController</members>
-        <members>ScArchAdminControllerTest</members>
         <members>ScArchArchiveBatch</members>
         <members>ScArchArchiveConfigTriggerHandler</members>
         <members>ScArchArchiveConfigTriggerTest</members>
@@ -25,7 +25,6 @@
     </types>
     <types>
         <members>scArch_Admin_Config__c</members>
-        <members>scArch_Archive_Configuration__c</members>
         <name>CustomObject</name>
     </types>
     <types>
@@ -44,8 +43,6 @@
     </types>
     <types>
         <members>scArchAdminCenter</members>
-        <members>scArchArchiveObjectTable</members>
-        <members>scArchFieldPicker</members>
         <members>scArchGenericDataTable</members>
         <name>LightningComponentBundle</name>
     </types>

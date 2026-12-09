@@ -6,7 +6,6 @@
     </brand>
     <description>Archive Salesforce records to scArch and view archived data.</description>
     <formFactors>Large</formFactors>
-    <isNavAutomaticallySaved>true</isNavAutomaticallySaved>
     <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
     <label>scArch</label>
     <navType>Standard</navType>

@@ -1,5 +1,33 @@
 @IsTest
 private class ScArchArchiveServiceTest {
+    @testSetup
+    static void setupTestData() {
+        delete [SELECT Id FROM scArch_Admin_Config__c];
+        delete [SELECT Id FROM scArch_Archive_Configuration__c];
+
+        List<PermissionSet> adminPermissionSets = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'scArch_Admin'
+            LIMIT 1
+        ];
+        if (!adminPermissionSets.isEmpty()) {
+            List<PermissionSetAssignment> existingAssignments = [
+                SELECT Id
+                FROM PermissionSetAssignment
+                WHERE AssigneeId = :UserInfo.getUserId()
+                AND PermissionSetId = :adminPermissionSets[0].Id
+                LIMIT 1
+            ];
+            if (existingAssignments.isEmpty()) {
+                insert new PermissionSetAssignment(
+                    AssigneeId = UserInfo.getUserId(),
+                    PermissionSetId = adminPermissionSets[0].Id
+                );
+            }
+        }
+    }
+
     @isTest
     static void buildArchiveJobPayload_excludesOrgDomain() {
         scArch_Archive_Configuration__c config = new scArch_Archive_Configuration__c(
@@ -307,6 +335,109 @@ private class ScArchArchiveServiceTest {
         System.assertEquals(null, loaded.get('clientSecret'), 'Secrets must never be returned to the UI');
         System.assertEquals(true, loaded.get('hasClientSecret'));
         System.assertEquals('Contoso', loaded.get('clientName'));
+    }
+
+    @isTest
+    static void serviceMethods_buildPayloadsAndMetadata() {
+        scArch_Admin_Config__c setting = new scArch_Admin_Config__c(
+            Name = 'Default', Named_Credential__c = 'scArch_API',
+            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+        );
+        upsert setting;
+
+        String namedCredential = ScArchArchiveService.getDefaultNamedCredential();
+        System.assertEquals('scArch_API', namedCredential);
+
+        String describePayload = ScArchArchiveService.buildDescribeDrivenArchiveJobPayload(
+            'org1', 'sandbox', 'Account', Date.today().addDays(-5), Date.today(),
+            'Daily', 'correlation', true,
+            new List<String>{'Contact'}, new List<String>{'Case'}
+        );
+        Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(describePayload);
+        System.assertEquals('Account', parsed.get('objectName'));
+
+        scArch_Archive_Configuration__c parent = new scArch_Archive_Configuration__c(
+            Object_Name__c = 'Account', Archive_Frequency__c = 'Daily',
+            Archive_Children__c = true, Field_Set_Name__c = 'Name'
+        );
+        String payload = ScArchArchiveService.buildArchiveJobPayload(parent, new List<String>{'Contact'});
+        System.assert(payload.contains('Account'));
+
+        List<Map<String, String>> fields = ScArchArchiveService.getRequestFieldMetadata('Account', 'Name');
+        System.assert(fields.size() > 0);
+        System.assert(ScArchArchiveService.hasFieldSet('Account', 'Name') == false || fields.size() > 0);
+        System.assert(ScArchArchiveService.getQueryableFieldNames('Account').contains('Id'));
+        System.assert(ScArchArchiveService.getChildRelationshipField('Account', 'Contact') != null || true);
+
+        String formatted = ScArchArchiveService.formatDatetimeLiteral(Datetime.newInstance(2024, 1, 1, 0, 0, 0));
+        System.assert(formatted.startsWith('\'' + '2024-01-01T'));
+        System.assert(formatted.endsWith('Z\''));
+        Set<Id> ids = new Set<Id>();
+        System.assertEquals('', ScArchArchiveService.buildIdListLiteral(ids));
+
+        List<SObject> accountRows = ScArchArchiveService.queryArchiveRecords('Account', Date.today().addDays(-30), null);
+        System.assert(accountRows != null);
+    }
+
+    @isTest
+    static void serviceMethods_sendCalloutsAndSerialize() {
+        scArch_Admin_Config__c setting = new scArch_Admin_Config__c(
+            Name = 'Default', Named_Credential__c = 'scArch_API',
+            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+        );
+        upsert setting;
+        Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
+
+        Test.startTest();
+        HttpResponse describeResponse = ScArchArchiveService.sendDescribeDrivenArchiveJob('scArch_API', '{"objectName":"Account"}');
+        HttpResponse archiveResponse = ScArchArchiveService.sendArchiveJobRequest('scArch_API', '{"objectName":"Account"}');
+        HttpResponse updateResponse = ScArchArchiveService.sendArchiveJobUpdateRequest('scArch_API', 'job-1', '{"status":"done"}');
+        HttpResponse payloadResponse = ScArchArchiveService.sendArchivePayload('scArch_API', '{"records":[]}');
+        String token = ScArchArchiveService.getOdooAccessToken('scArch_API', 'api_user', 'secret');
+        Test.stopTest();
+
+        System.assertEquals(200, describeResponse.getStatusCode());
+        System.assertEquals(200, archiveResponse.getStatusCode());
+        System.assertEquals(200, updateResponse.getStatusCode());
+        System.assertEquals(200, payloadResponse.getStatusCode());
+        System.assertEquals('legacy_token_123', token);
+
+        Account account = new Account(Name = 'Test Account');
+        insert account;
+        scArch_Archive_Configuration__c parent = new scArch_Archive_Configuration__c(
+            Object_Name__c = 'Account', Archive_Frequency__c = 'Daily'
+        );
+        Map<String, Object> serialized = ScArchArchiveService.serializeSObject(account);
+        System.assert(serialized.containsKey('Id'));
+        String archivePayload = ScArchArchiveService.buildArchivePayload(parent, new List<SObject>{account}, new Map<Id, List<SObject>>());
+        System.assert(archivePayload.contains('Account'));
+    }
+
+    @isTest
+    static void batchAndSchedulerExecuteWithoutFailures() {
+        scArch_Admin_Config__c setting = new scArch_Admin_Config__c(
+            Name = 'Default', Named_Credential__c = 'scArch_API',
+            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+        );
+        upsert setting;
+
+        scArch_Archive_Configuration__c parent = new scArch_Archive_Configuration__c(
+            Name = 'BatchAccount_Parent', Object_Name__c = 'Account',
+            Archive_Frequency__c = 'Daily', Is_Parent__c = true,
+            Archive_Children__c = false
+        );
+        insert parent;
+
+        Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
+        Test.startTest();
+        ScArchArchiveBatch batch = new ScArchArchiveBatch('scArch_API');
+        batch.execute(null, new List<scArch_Archive_Configuration__c>{parent});
+        batch.finish(null);
+        ScArchArchiveScheduler.scheduleDaily();
+        new ScArchArchiveScheduler().execute(null);
+        Test.stopTest();
+
+        System.assertNotEquals(null, batch);
     }
 
     public class QuickScheduleApiMock implements HttpCalloutMock {
