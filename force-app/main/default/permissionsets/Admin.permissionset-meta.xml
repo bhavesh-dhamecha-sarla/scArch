@@ -27,7 +27,7 @@
     <description>Full scArch setup: configure objects, register the org, schedule archive jobs, view archived data.</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
-        <externalCredentialPrincipal>Server-Principal</externalCredentialPrincipal>
+        <externalCredentialPrincipal>sc_Arch__Server-Principal</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <fieldPermissions>
         <editable>true</editable>
