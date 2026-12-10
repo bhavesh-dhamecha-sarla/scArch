@@ -14,7 +14,7 @@
     }
   ],
   "name": "scArch",
-  "namespace": "",
+  "namespace": "sc_Arch",
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "66.0",
   "defaultLwcLanguage": "javascript"
