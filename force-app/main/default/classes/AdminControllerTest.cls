@@ -166,15 +166,31 @@ private class AdminControllerTest {
         insert setting;
         Test.setMock(HttpCalloutMock.class, new RegistrationMock());
 
+        // registerOrg saves settings, and Salesforce doesn't allow a callout after DML
+        // in the same transaction, so renewal is tested separately below.
         Test.startTest();
         Map<String, Object> registered = AdminController.registerOrg(
             'Test', 'User', 'test@example.com', true, 'Test Company', 'America/New_York'
         );
-        Map<String, Object> renewed = AdminController.renewSubscription('product-key');
         Test.stopTest();
 
         System.assertEquals('success', registered.get('status'));
+    }
+
+    @isTest
+    static void renewSubscription_returnsSuccessAndStoresExpiry() {
+        insert new Admin_Config__c(Name = 'Default', Named_Credential__c = 'Test_Named_Credential');
+        Test.setMock(HttpCalloutMock.class, new RegistrationMock());
+
+        Test.startTest();
+        Map<String, Object> renewed = AdminController.renewSubscription('product-key');
+        Test.stopTest();
+
         System.assertEquals('success', renewed.get('status'));
+        System.assertEquals('2027-01-01', renewed.get('expiryDate'));
+        Admin_Config__c cfg = Admin_Config__c.getInstance('Default');
+        System.assertEquals('product-key', cfg.Product_Key__c);
+        System.assertEquals('2027-01-01', cfg.Subscription_Expiry__c);
     }
 
     private class RegistrationMock implements HttpCalloutMock {
