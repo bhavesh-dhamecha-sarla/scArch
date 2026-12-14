@@ -2,8 +2,18 @@
 private class AdminControllerTest {
     @testSetup
     static void setupAdminPermission() {
-        List<PermissionSet> permissionSets = [SELECT Id FROM PermissionSet WHERE Name = 'Admin' LIMIT 1];
-        if (!permissionSets.isEmpty()) {
+        // Assign the packaged Admin permission set only if the running user doesn't already have it.
+        List<PermissionSet> permissionSets = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Admin'
+            LIMIT 1
+        ];
+        Boolean alreadyAssigned = !permissionSets.isEmpty() && ![
+            SELECT Id FROM PermissionSetAssignment
+            WHERE AssigneeId = :UserInfo.getUserId() AND PermissionSetId = :permissionSets[0].Id
+            LIMIT 1
+        ].isEmpty();
+        if (!permissionSets.isEmpty() && !alreadyAssigned) {
             insert new PermissionSetAssignment(
                 AssigneeId = UserInfo.getUserId(),
                 PermissionSetId = permissionSets[0].Id
