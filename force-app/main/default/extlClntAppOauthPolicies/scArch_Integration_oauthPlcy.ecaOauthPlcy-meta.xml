@@ -7,8 +7,8 @@
     <isTokenExchangeFlowEnabled>false</isTokenExchangeFlowEnabled>
     <label>scArch_Integration_oauthPlcy</label>
     <permittedUsersPolicyType>AllSelfAuthorized</permittedUsersPolicyType>
-    <refreshTokenPolicyType>SpecificLifetime</refreshTokenPolicyType>
-    <refreshTokenValidityPeriod>365</refreshTokenValidityPeriod>
+    <refreshTokenPolicyType>SpecificInactivity</refreshTokenPolicyType>
+    <refreshTokenValidityPeriod>30</refreshTokenValidityPeriod>
     <refreshTokenValidityUnit>Days</refreshTokenValidityUnit>
     <requiredSessionLevel>STANDARD</requiredSessionLevel>
 </ExtlClntAppOauthConfigurablePolicies>
