@@ -11,10 +11,6 @@
     {
       "path": "sample-data",
       "default": false
-    },
-    {
-      "path": "unpackaged",
-      "default": false
     }
   ],
   "name": "scArch",
