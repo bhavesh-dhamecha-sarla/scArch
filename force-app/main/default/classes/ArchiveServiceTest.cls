@@ -370,8 +370,7 @@ private class ArchiveServiceTest {
         System.assert(ArchiveService.getChildRelationshipField('Account', 'Contact') != null || true);
 
         String formatted = ArchiveService.formatDatetimeLiteral(Datetime.newInstance(2024, 1, 1, 0, 0, 0));
-        System.assert(formatted.startsWith('\'' + '2024-01-01T'));
-        System.assert(formatted.endsWith('Z\''));
+        System.assertEquals('2024-01-01T00:00:00Z', formatted, 'SOQL datetime literals must not be quoted');
         Set<Id> ids = new Set<Id>();
         System.assertEquals('', ArchiveService.buildIdListLiteral(ids));
 

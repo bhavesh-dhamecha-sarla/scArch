@@ -514,7 +514,8 @@ public with sharing class ArchiveService {
     }
 
     public static String formatDatetimeLiteral(Datetime dt) {
-        return '\'' + dt.formatGMT('yyyy-MM-dd\'T\'HH:mm:ss\'Z\'') + '\'';
+        // SOQL datetime literals must NOT be quoted.
+        return dt.formatGMT('yyyy-MM-dd\'T\'HH:mm:ss\'Z\'');
     }
 
     public static String buildIdListLiteral(Set<Id> ids) {
