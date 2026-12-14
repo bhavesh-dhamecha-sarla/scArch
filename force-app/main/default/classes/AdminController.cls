@@ -39,10 +39,8 @@ public with sharing class AdminController {
         submitQuickScheduleArchiveJobs(namedCredentialName, configuredObjects);
     }
 
+    @TestVisible
     private static void submitObjectDetailArchiveJobs(String namedCredentialName, List<String> parentConfigNames) {
-        if (Test.isRunningTest()) {
-            return;
-        }
         if (String.isBlank(namedCredentialName) || parentConfigNames == null || parentConfigNames.isEmpty()) {
             return;
         }
@@ -73,10 +71,8 @@ public with sharing class AdminController {
         }
     }
 
+    @TestVisible
     private static void submitQuickScheduleArchiveJobs(String namedCredentialName, List<Object> configuredObjects) {
-        if (Test.isRunningTest()) {
-            return;
-        }
         if (configuredObjects == null || configuredObjects.isEmpty()) {
             return;
         }
@@ -291,6 +287,7 @@ public with sharing class AdminController {
         }
     }
 
+    @TestVisible
     private static String normalizeFieldSelectionValue(Object fieldValue) {
         if (fieldValue == null) {
             return null;
@@ -341,6 +338,7 @@ public with sharing class AdminController {
         return String.isBlank(normalized) ? null : normalized;
     }
 
+    @TestVisible
     private static String normalizeArchiveFrequency(String frequency) {
         if (String.isBlank(frequency)) {
             return null;
@@ -368,6 +366,7 @@ public with sharing class AdminController {
         return normalized;
     }
 
+    @TestVisible
     private static Boolean isSystemField(String fieldName) {
         if (String.isBlank(fieldName)) {
             return true;
@@ -391,6 +390,7 @@ public with sharing class AdminController {
         return systemFields.contains(normalized) || normalized.startsWith('LastViewed') || normalized.startsWith('LastReferenced') || normalized.startsWith('CreatedBy') || normalized.startsWith('LastModifiedBy') || normalized.startsWith('SystemModstamp');
     }
 
+    @TestVisible
     private static String getRowKey(Object rawId, String objectName) {
         if (rawId != null && String.valueOf(rawId) != '') {
             return String.valueOf(rawId);
@@ -399,6 +399,7 @@ public with sharing class AdminController {
         return (String.isNotBlank(objectName) ? objectName + '_' : '') + String.valueOf(timestamp);
     }
 
+    @TestVisible
     private static String extractRowKeyFromName(String configName) {
         if (String.isBlank(configName)) {
             return null;
@@ -421,6 +422,7 @@ public with sharing class AdminController {
         return possibleKey;
     }
 
+    @TestVisible
     private static Map<String, Object> buildObjectEntry(Archive_Configuration__c config, Map<String, List<String>> childNamesByRowKey) {
         String rowKey = extractRowKeyFromName(config.Name);
         if (String.isBlank(rowKey)) {
@@ -1146,6 +1148,7 @@ public with sharing class AdminController {
         }
     }
 
+    @TestVisible
     private static Date parseDateValue(Object input, Date fallback) {
         if (input == null) {
             return fallback;
@@ -1171,6 +1174,7 @@ public with sharing class AdminController {
         return fallback;
     }
 
+    @TestVisible
     private static DateTime parseLastArchiveDateValue(Object input, DateTime fallback) {
         if (input == null) {
             return fallback;
