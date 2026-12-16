@@ -258,7 +258,7 @@ private class AdminControllerCoverageTest {
         Boolean failed = false;
         Test.startTest();
         try {
-            AdminController.registerOrg('Test', 'User', 'test@example.com', true, 'Test Co', 'Asia/Kolkata');
+            AdminController.registerOrg('Test', 'User', 'test@example.com', false, 'Test Co', 'Asia/Kolkata', null);
         } catch (AuraHandledException e) {
             failed = true;
         }
@@ -277,7 +277,7 @@ private class AdminControllerCoverageTest {
         Boolean failed = false;
         Test.startTest();
         try {
-            AdminController.registerOrg('Test', 'User', 'test@example.com', true, 'Test Co', 'Asia/Kolkata');
+            AdminController.registerOrg('Test', 'User', 'test@example.com', false, 'Test Co', 'Asia/Kolkata', null);
         } catch (AuraHandledException e) {
             failed = true;
         }
@@ -407,6 +407,124 @@ private class AdminControllerCoverageTest {
         );
         System.assertEquals(1, children.size());
         System.assertNotEquals(null, ArchiveService.getChildRelationshipMetadata('Account', new List<String>{ 'Contact' }));
+    }
+
+    // ---------- Registration: where archived data is stored ----------
+
+    private static String customerStorageJson() {
+        return JSON.serialize(new Map<String, Object>{
+            'engine' => 'mssql',
+            'host' => ' sql.customer.com ',
+            'port' => '1433',
+            'database' => 'customer_archive',
+            'authentication' => 'sql_password',
+            'username' => 'scarch_writer',
+            'password' => 'S3cret!'
+        });
+    }
+
+    @IsTest
+    static void registerOrg_customerDatabase_sendsArchiveStorage() {
+        insertSettings();
+        RegistrationCaptureMock mock = new RegistrationCaptureMock();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Test.startTest();
+        Map<String, Object> result = AdminController.registerOrg(
+            'Test', 'User', 'test@example.com', true, 'Test Co', 'Asia/Kolkata', customerStorageJson()
+        );
+        Test.stopTest();
+
+        System.assertEquals('success', result.get('status'));
+        Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.registrationBody);
+        System.assertEquals(true, sent.get('dataHosted'), 'dataHosted must be true for a customer-managed database');
+        Map<String, Object> storage = (Map<String, Object>) sent.get('archiveStorage');
+        System.assertEquals('mssql', storage.get('engine'));
+        System.assertEquals('sql.customer.com', storage.get('host'), 'Values are trimmed');
+        System.assertEquals(1433, storage.get('port'), 'Port is sent as a number');
+        System.assertEquals('customer_archive', storage.get('database'));
+        System.assertEquals('sql_password', storage.get('authentication'));
+        System.assertEquals('scarch_writer', storage.get('username'));
+        System.assertEquals('S3cret!', storage.get('password'));
+
+        Admin_Config__c cfg = Admin_Config__c.getInstance('Default');
+        System.assertEquals('sql.customer.com', cfg.DB_Host__c);
+        System.assertEquals('1433', cfg.DB_Port__c);
+        System.assertEquals('customer_archive', cfg.DB_Name__c);
+        System.assertEquals('scarch_writer', cfg.DB_User__c);
+        System.assert(!JSON.serialize(cfg).contains('S3cret!'), 'The database password must not be stored in Salesforce');
+    }
+
+    @IsTest
+    static void registerOrg_scArchDatabase_sendsNoArchiveStorage() {
+        insertSettings();
+        RegistrationCaptureMock mock = new RegistrationCaptureMock();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Test.startTest();
+        // Details passed by mistake must be ignored when scArch hosts the data.
+        AdminController.registerOrg('Test', 'User', 'test@example.com', false, 'Test Co', 'Asia/Kolkata', customerStorageJson());
+        Test.stopTest();
+
+        Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.registrationBody);
+        System.assertEquals(false, sent.get('dataHosted'));
+        System.assertEquals(false, sent.containsKey('archiveStorage'));
+    }
+
+    @IsTest
+    static void buildArchiveStorage_rejectsInvalidInput() {
+        Map<String, Object> valid = (Map<String, Object>) JSON.deserializeUntyped(customerStorageJson());
+        List<String> badInputs = new List<String>{
+            null,
+            'not json',
+            '{}'
+        };
+        for (String key : new List<String>{ 'engine', 'authentication', 'port' }) {
+            Map<String, Object> copy = valid.clone();
+            copy.put(key, key == 'port' ? (Object) '99999' : (Object) 'unsupported');
+            badInputs.add(JSON.serialize(copy));
+        }
+        Map<String, Object> noPassword = valid.clone();
+        noPassword.remove('password');
+        badInputs.add(JSON.serialize(noPassword));
+        Map<String, Object> textPort = valid.clone();
+        textPort.put('port', 'abc');
+        badInputs.add(JSON.serialize(textPort));
+
+        for (String input : badInputs) {
+            Boolean rejected = false;
+            try {
+                AdminController.buildArchiveStorage(input);
+            } catch (AuraHandledException e) {
+                rejected = true;
+            }
+            System.assertEquals(true, rejected, 'Input should be rejected: ' + input);
+        }
+
+        Boolean missingRejected = false;
+        try {
+            AdminController.registerOrg('Test', 'User', 'test@example.com', true, 'Test Co', 'Asia/Kolkata', null);
+        } catch (AuraHandledException e) {
+            missingRejected = true;
+        }
+        System.assertEquals(true, missingRejected, 'Own-database registration requires database details');
+    }
+
+    private class RegistrationCaptureMock implements HttpCalloutMock {
+        String registrationBody;
+
+        public HttpResponse respond(HttpRequest request) {
+            HttpResponse response = new HttpResponse();
+            response.setHeader('Content-Type', 'application/json');
+            response.setStatusCode(200);
+            if (request.getEndpoint().contains('/init/scArchRegistration')) {
+                registrationBody = request.getBody();
+                response.setBody('{"code":"0","message":"success","data":{"credentials":{"userId":"user","password":"pass"},"productKey":"product-key","expiryDate":"2027-01-01"}}');
+            } else {
+                response.setBody('{"code":"0","data":{"access_token":"token"}}');
+            }
+            return response;
+        }
     }
 
     // ---------- Mock ----------

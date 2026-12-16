@@ -188,20 +188,96 @@
             <!-- Registration Configuration Section -->
             <div class="slds-box slds-m-bottom_medium">
               <div class="slds-text-title_bold slds-m-bottom_small">Registration Configuration</div>
-              <lightning-input
-                label="Data Hosted in scArch"
-                type="checkbox"
-                checked={dataHostedToggle}
-                onchange={handleDataHostedToggle}
-              ></lightning-input>
-              <div class="slds-text-color_weak slds-m-top_small">
-                <template if:true={dataHostedToggle}>
-                  <span>Data will be stored in scArch PostgreSQL infrastructure</span>
-                </template>
-                <template if:false={dataHostedToggle}>
-                  <span>Data will be stored in your own company infrastructure</span>
-                </template>
-              </div>
+              <lightning-radio-group
+                name="storageOption"
+                label="Where should archived data be stored?"
+                options={storageOptions}
+                value={storageOption}
+                onchange={handleStorageOptionChange}
+                type="radio"
+              ></lightning-radio-group>
+
+              <template if:false={isCustomerStorage}>
+                <div class="slds-text-color_weak slds-m-top_small">
+                  Archived data will be stored in the scArch-managed database.
+                </div>
+              </template>
+
+              <template if:true={isCustomerStorage}>
+                <div class="slds-m-top_medium">
+                  <div class="slds-text-color_weak slds-m-bottom_small">
+                    Archived data will be stored in your company's SQL Server database. The scArch server must be
+                    able to reach it. The password is sent to the scArch server only and is not stored in Salesforce.
+                  </div>
+                  <lightning-combobox
+                    label="Database engine"
+                    options={engineOptions}
+                    value={storageEngine}
+                    disabled
+                  ></lightning-combobox>
+                  <div class="slds-grid slds-gutters slds-m-top_x-small">
+                    <div class="slds-col slds-size_2-of-3">
+                      <lightning-input
+                        class="storage-field"
+                        label="Host"
+                        value={dbHost}
+                        onchange={handleInputChange}
+                        data-field="dbHost"
+                        placeholder="sql.yourcompany.com"
+                        required
+                      ></lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-3">
+                      <lightning-input
+                        class="storage-field"
+                        label="Port"
+                        type="number"
+                        min="1"
+                        max="65535"
+                        value={dbPort}
+                        onchange={handleInputChange}
+                        data-field="dbPort"
+                        required
+                      ></lightning-input>
+                    </div>
+                  </div>
+                  <lightning-input
+                    class="storage-field"
+                    label="Database name"
+                    value={dbName}
+                    onchange={handleInputChange}
+                    data-field="dbName"
+                    placeholder="customer_archive"
+                    required
+                  ></lightning-input>
+                  <lightning-combobox
+                    label="Authentication"
+                    options={authenticationOptions}
+                    value={storageAuthentication}
+                    disabled
+                    class="slds-m-top_x-small"
+                  ></lightning-combobox>
+                  <lightning-input
+                    class="storage-field"
+                    label="Username"
+                    value={dbUser}
+                    onchange={handleInputChange}
+                    data-field="dbUser"
+                    placeholder="scarch_writer"
+                    required
+                  ></lightning-input>
+                  <lightning-input
+                    class="storage-field"
+                    label="Password"
+                    type="password"
+                    value={dbPass}
+                    onchange={handleInputChange}
+                    data-field="dbPass"
+                    autocomplete="new-password"
+                    required
+                  ></lightning-input>
+                </div>
+              </template>
               <template if:true={registrationStatus}>
                 <div class="slds-m-top_medium">
                   <div class="slds-text-title_bold slds-m-bottom_small">Registration Result</div>

@@ -492,7 +492,6 @@ public with sharing class AdminController {
             // Never send stored secrets to the browser; the UI only needs to know one is saved.
             result.put('clientSecret', null);
             result.put('hasClientSecret', String.isNotBlank(mainSetting.Client_Secret__c));
-            result.put('hasDbPassword', String.isNotBlank(mainSetting.DB_Password__c));
             result.put('clientName', mainSetting.get('Client_Name__c'));
             result.put('productKey', mainSetting.Product_Key__c);
             result.put('registrationStatus', mainSetting.Registration_Status__c);
@@ -741,7 +740,6 @@ public with sharing class AdminController {
 
             String clientId = config.containsKey('clientId') ? (String) config.get('clientId') : null;
             String clientSecret = config.containsKey('clientSecret') ? (String) config.get('clientSecret') : null;
-            String dbPassword = config.containsKey('databasePassword') ? (String) config.get('databasePassword') : (String) config.get('dbPass');
             String namedCredentialValue = config.containsKey('namedCredential') ? (String) config.get('namedCredential') : null;
             String clientNameValue = config.containsKey('clientName') ? (String) config.get('clientName') : null;
             // The Admin Center sends dbHost/dbPort/dbName/dbUser; older callers send databaseHost/...
@@ -775,9 +773,6 @@ public with sharing class AdminController {
             // Each secret has its own field; blank input keeps the saved value.
             if (String.isNotBlank(clientSecret)) {
                 mainSetting.Client_Secret__c = clientSecret;
-            }
-            if (String.isNotBlank(dbPassword)) {
-                mainSetting.DB_Password__c = dbPassword;
             }
 
             upsert mainSetting;
@@ -1236,9 +1231,28 @@ public with sharing class AdminController {
         return result;
     }
 
+    /**
+     * Registers the org with the scArch server (POST /init/scArchRegistration).
+     *
+     * dataHosted follows the server API:
+     *   true  = customer-managed database; archiveStorageJson must describe it
+     *   false = scArch-managed database; no archiveStorage is sent
+     *
+     * The customer's database password is sent to the server only. It is never
+     * stored in Salesforce; the non-secret connection details are kept for display.
+     */
     @AuraEnabled
-    public static Map<String, Object> registerOrg(String firstName, String lastName, String email, Boolean dataHosted, String companyName, String companyTimeZone) {
+    public static Map<String, Object> registerOrg(
+        String firstName,
+        String lastName,
+        String email,
+        Boolean dataHosted,
+        String companyName,
+        String companyTimeZone,
+        String archiveStorageJson
+    ) {
         AccessControl.requireAdmin();
+        Map<String, Object> archiveStorage = dataHosted == true ? buildArchiveStorage(archiveStorageJson) : null;
         try {
             Organization org = [SELECT Id, IsSandbox, Name FROM Organization LIMIT 1];
             Admin_Config__c mainSetting = Admin_Config__c.getInstance('Default');
@@ -1249,16 +1263,18 @@ public with sharing class AdminController {
             }
 
             Map<String, Object> payload = new Map<String, Object>{
-                'orgId' => org.Id ,
-                //'orgId' => org.Id + '' + Integer.valueOf(Math.floor(Math.random() * 1000000)),
+                'orgId' => org.Id,
                 'isProd' => !org.IsSandbox,
                 'firstName' => firstName,
                 'lastName' => lastName,
                 'email' => email,
-                'dataHosted' => dataHosted,
+                'dataHosted' => dataHosted == true,
                 'companyName' => companyName,
                 'companyTimeZone' => companyTimeZone
             };
+            if (archiveStorage != null) {
+                payload.put('archiveStorage', archiveStorage);
+            }
 
             HttpRequest request = new HttpRequest();
             request.setEndpoint('callout:' + namedCredential + '/init/scArchRegistration');
@@ -1334,6 +1350,13 @@ public with sharing class AdminController {
                 mainSetting.Registered_Password__c = password;
             }
             mainSetting.Registration_Status__c = 'Registered';
+            // Keep the customer database details for display; the password stays on the scArch server.
+            if (archiveStorage != null) {
+                mainSetting.DB_Host__c = (String) archiveStorage.get('host');
+                mainSetting.DB_Port__c = String.valueOf(archiveStorage.get('port'));
+                mainSetting.DB_Name__c = (String) archiveStorage.get('database');
+                mainSetting.DB_User__c = (String) archiveStorage.get('username');
+            }
             if (expiryDate != null) {
                 mainSetting.Subscription_Expiry__c = expiryDate;
             }
@@ -1547,6 +1570,80 @@ public with sharing class AdminController {
             System.debug('Error during subscription renewal: ' + e.getMessage());
             throw new AuraHandledException('An error occurred during subscription renewal: ' + e.getMessage());
         }
+    }
+
+    @TestVisible
+    private static final Set<String> SUPPORTED_ENGINES = new Set<String>{ 'mssql' };
+    @TestVisible
+    private static final Set<String> SUPPORTED_AUTHENTICATION = new Set<String>{ 'sql_password' };
+
+    /**
+     * Validates the customer database details and returns the archiveStorage
+     * object exactly as the registration API expects it.
+     */
+    @TestVisible
+    private static Map<String, Object> buildArchiveStorage(String archiveStorageJson) {
+        if (String.isBlank(archiveStorageJson)) {
+            throw new AuraHandledException('Database details are required when data is stored in your own database.');
+        }
+        Map<String, Object> input;
+        try {
+            input = (Map<String, Object>) JSON.deserializeUntyped(archiveStorageJson);
+        } catch (Exception e) {
+            throw new AuraHandledException('Database details could not be read.');
+        }
+
+        String engine = trimmedValue(input, 'engine');
+        String host = trimmedValue(input, 'host');
+        String database = trimmedValue(input, 'database');
+        String authentication = trimmedValue(input, 'authentication');
+        String username = trimmedValue(input, 'username');
+        Object passwordValue = input.get('password');
+        String password = passwordValue == null ? null : String.valueOf(passwordValue);
+
+        List<String> missing = new List<String>();
+        if (String.isBlank(engine)) missing.add('Database engine');
+        if (String.isBlank(host)) missing.add('Host');
+        if (input.get('port') == null || String.isBlank(String.valueOf(input.get('port')))) missing.add('Port');
+        if (String.isBlank(database)) missing.add('Database name');
+        if (String.isBlank(authentication)) missing.add('Authentication');
+        if (String.isBlank(username)) missing.add('Username');
+        if (String.isBlank(password)) missing.add('Password');
+        if (!missing.isEmpty()) {
+            throw new AuraHandledException('Please fill in: ' + String.join(missing, ', ') + '.');
+        }
+
+        if (!SUPPORTED_ENGINES.contains(engine)) {
+            throw new AuraHandledException('Unsupported database engine: ' + engine + '.');
+        }
+        if (!SUPPORTED_AUTHENTICATION.contains(authentication)) {
+            throw new AuraHandledException('Unsupported authentication type: ' + authentication + '.');
+        }
+
+        Integer port;
+        try {
+            port = Integer.valueOf(String.valueOf(input.get('port')).trim());
+        } catch (Exception e) {
+            port = null;
+        }
+        if (port == null || port < 1 || port > 65535) {
+            throw new AuraHandledException('Port must be a number between 1 and 65535.');
+        }
+
+        return new Map<String, Object>{
+            'engine' => engine,
+            'host' => host,
+            'port' => port,
+            'database' => database,
+            'authentication' => authentication,
+            'username' => username,
+            'password' => password
+        };
+    }
+
+    private static String trimmedValue(Map<String, Object> input, String key) {
+        Object value = input.get(key);
+        return value == null ? null : String.valueOf(value).trim();
     }
 
     private static String firstValue(Map<String, Object> config, String primaryKey, String fallbackKey) {

@@ -83,22 +83,32 @@ Open **App Launcher → scArch → scArch Admin Center**. Work through the tabs 
 
 | # | Tab | What to do |
 |---|---|---|
-| 1 | **Registration Form** | Review the org details and register. The server returns a product key and the registration status becomes *Registered*. |
+| 1 | **Registration Form** | Review the org details, choose **where archived data is stored**, and register. The server returns a product key and the status becomes *Registered*. See [Choosing where data is stored](#choosing-where-data-is-stored). |
 | 2 | **Subscription** | Enter a renewal key when your subscription is extended. |
 | 3 | **Client Details** | Enter the client name, account ID and secret issued by scArch. Saved secrets are never shown again; leave the field blank to keep the current value. |
 | 4 | **Webserver Setup** | Optional Named Credential override (see step 3 above). |
-| 5 | **Database Setup** | Host, port, database name and user for the archive database. |
 | 6 | **Salesforce Setup** | Login domain, username and password + security token of the integration user. The server uses these to read records. |
 | 7 | **Object Details** | Choose an object, its fields, whether to include child records, and the date range / frequency. Saving creates an *Archive Configuration* and sends the job to the server. |
 | 8 | **Quick Schedule** | Fast path: pick an object and date range and schedule it, with or without related objects. |
 | 9 | **Scheduled Jobs** | List, edit or delete existing archive configurations. |
+
+### Choosing where data is stored
+
+On the Registration Form, pick one option:
+
+| Option | What happens |
+|---|---|
+| **scArch-managed database** | scArch stores the archive. Nothing else to fill in. |
+| **My company's own database (SQL Server)** | Enter host, port (default 1433), database name, username and password of a SQL Server login that can write to that database. The scArch server must be able to reach the host. |
+
+The database password is sent to the scArch server once, during registration, and is **not stored in Salesforce**. Host, port, database and username are kept for reference. To change the database or its password later, contact scArch support.
 
 **How child objects are handled:** when you save a parent object, scArch
 automatically creates child configurations for every child object that is
 cascade-deleted with the parent (master-detail), so related records are archived
 together.
 
-**Where secrets are stored:** credentials entered in tabs 3, 5 and 6 are kept in
+**Where secrets are stored:** the client secret entered in tab 3 is kept in
 the *scArch Admin Config* protected custom setting. In the managed package these
 values are not readable by subscriber admins or by code outside the package.
 

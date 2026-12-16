@@ -31,7 +31,7 @@ private class AdminControllerTest {
             Registered_User_Id__c = 'user',
             Registered_Password__c = 'pass',
             Client_Secret__c = 'existing-secret',
-            DB_Password__c = 'db-password'
+            DB_Host__c = 'db.example.com'
         );
         insert config;
 
@@ -44,7 +44,7 @@ private class AdminControllerTest {
         System.assertEquals('success', result.get('status'));
         Admin_Config__c updatedConfig = Admin_Config__c.getInstance('Default');
         System.assertEquals('secret-456', updatedConfig.Client_Secret__c);
-        System.assertEquals('db-password', updatedConfig.DB_Password__c, 'Client secret must not overwrite the database password');
+        System.assertEquals('db.example.com', updatedConfig.DB_Host__c, 'Registering the instance must not change the database details');
     }
 
     private class MockHttpResponseGenerator implements HttpCalloutMock {
@@ -77,8 +77,8 @@ private class AdminControllerTest {
     }
 
     @isTest
-    static void saveObjectDetailConfiguration_keepsSecretsSeparateAndSavesDbFields() {
-        insert new Admin_Config__c(Name = 'Default', Client_Secret__c = 'old-secret', DB_Password__c = 'old-db');
+    static void saveObjectDetailConfiguration_savesClientSecretAndDbFields() {
+        insert new Admin_Config__c(Name = 'Default', Client_Secret__c = 'old-secret');
 
         Map<String, Object> payload = new Map<String, Object>{
             'clientSecret' => 'new-secret',
@@ -96,14 +96,13 @@ private class AdminControllerTest {
 
         Admin_Config__c cfg = Admin_Config__c.getInstance('Default');
         System.assertEquals('new-secret', cfg.Client_Secret__c);
-        System.assertEquals('new-db', cfg.DB_Password__c);
         System.assertEquals('db.example.com', cfg.DB_Host__c);
         System.assertEquals('archive', cfg.DB_Name__c);
         System.assertEquals('scarch', cfg.DB_User__c);
 
         Map<String, Object> loaded = AdminController.getAdminConfiguration();
         System.assertEquals(null, loaded.get('clientSecret'), 'Secrets must never be returned to the UI');
-        System.assertEquals(true, loaded.get('hasDbPassword'));
+        System.assertEquals(false, loaded.containsKey('hasDbPassword'), 'Database passwords are not kept in Salesforce');
     }
 
     @isTest
@@ -170,7 +169,7 @@ private class AdminControllerTest {
         // in the same transaction, so renewal is tested separately below.
         Test.startTest();
         Map<String, Object> registered = AdminController.registerOrg(
-            'Test', 'User', 'test@example.com', true, 'Test Company', 'America/New_York'
+            'Test', 'User', 'test@example.com', false, 'Test Company', 'America/New_York', null
         );
         Test.stopTest();
 

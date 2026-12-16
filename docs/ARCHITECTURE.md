@@ -56,7 +56,7 @@ never deleted before the archive copy is confirmed.
 | `Registered_User_Id__c`, `Registered_Password__c` | Credentials for `/auth/scArchToken` |
 | `Client_Name__c`, `Client_ID__c`, `Client_Secret__c` | Client instance details (secret stored only in `Client_Secret__c`) |
 | `Named_Credential__c` | Optional override; blank → `Server_API` |
-| `DB_Host__c`, `DB_Port__c`, `DB_Name__c`, `DB_User__c`, `DB_Password__c` | Archive database connection (password only in `DB_Password__c`) |
+| `DB_Host__c`, `DB_Port__c`, `DB_Name__c`, `DB_User__c` | Customer database details sent at registration, kept for reference. The password is sent to the server only and never stored. |
 | `SF_Domain__c`, `SF_Username__c`, `SF_Token__c` | Integration user the server logs in as |
 | `Frequency__c`, `Object_Name__c`, `Parent_Object__c`, `Is_Parent__c`, `Is_Child__c`, `Archive_Children__c` | Legacy per-object fields |
 
@@ -79,6 +79,20 @@ never deleted before the archive copy is confirmed.
 
 ### Registration
 `Registration Form` → `AdminController.registerOrg` → `POST callout:Server_API/init/scArchRegistration` → stores product key and status in the Admin Config.
+
+Storage choice in the request body:
+
+```json
+// customer-managed database
+{ "dataHosted": true,
+  "archiveStorage": { "engine": "mssql", "host": "sql.customer.com", "port": 1433,
+                      "database": "customer_archive", "authentication": "sql_password",
+                      "username": "scarch_writer", "password": "<PASSWORD>" } }
+// scArch-managed database
+{ "dataHosted": false }
+```
+
+`AdminController.buildArchiveStorage` validates the details (all required; engine `mssql`; authentication `sql_password`; port 1–65535) before the callout.
 
 ### Schedule an object (Object Details / Quick Schedule)
 1. Controller upserts `Archive_Configuration__c` (user mode).
