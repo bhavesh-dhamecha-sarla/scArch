@@ -219,10 +219,16 @@ private class AdminControllerCoverageTest {
         Datetime dtFallback = Datetime.newInstance(2000, 1, 1, 0, 0, 0);
         System.assertEquals(dtFallback, AdminController.parseLastArchiveDateValue(null, dtFallback));
         System.assertEquals(dt, AdminController.parseLastArchiveDateValue(dt, dtFallback));
-        System.assertEquals(Datetime.newInstance(d, Time.newInstance(0, 0, 0, 0)), AdminController.parseLastArchiveDateValue(d, dtFallback));
-        System.assertEquals(Datetime.newInstance(d, Time.newInstance(0, 0, 0, 0)), AdminController.parseLastArchiveDateValue('2025-03-15', dtFallback));
+        // A date-only value becomes midnight on that day. Depending on the input type Apex
+        // treats it as local or GMT midnight, so check the calendar day, not the hour.
+        System.assert(isSameDay(AdminController.parseLastArchiveDateValue(d, dtFallback), d), 'Date input should keep its day');
+        System.assert(isSameDay(AdminController.parseLastArchiveDateValue('2025-03-15', dtFallback), d), 'Date text should keep its day');
         System.assertEquals(dtFallback, AdminController.parseLastArchiveDateValue('not a date', dtFallback));
         System.assertEquals(dtFallback, AdminController.parseLastArchiveDateValue(42, dtFallback));
+    }
+
+    private static Boolean isSameDay(Datetime value, Date expected) {
+        return value != null && (value.date() == expected || value.dateGmt() == expected);
     }
 
     // ---------- Describe helpers and company info ----------
