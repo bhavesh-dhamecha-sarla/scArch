@@ -1,8 +1,7 @@
 public with sharing class ArchiveService {
-    // Named Credentials shipped with the package. Both point at the scArch server and share
-    // the Server External Credential; the subscriber sets the URL only in the Named Credential.
+    // Named Credential shipped with the package. It points at the scArch server's /api/v1
+    // base URL and uses the Server External Credential.
     public static final String DEFAULT_NAMED_CREDENTIAL = 'Server_API';
-    public static final String V2_NAMED_CREDENTIAL = 'Server_API_v2';
     public class ArchiveResult {
         public Id configId;
         public Boolean success;
@@ -132,7 +131,7 @@ public with sharing class ArchiveService {
         String accessToken = getOdooAccessToken(tokenCredential, mainSetting.Registered_User_Id__c, mainSetting.Registered_Password__c);
 
         HttpRequest request = new HttpRequest();
-        request.setEndpoint('callout:' + V2_NAMED_CREDENTIAL + '/archive/scArchCreateArchiveJob');
+        request.setEndpoint('callout:' + tokenCredential + '/archive/scArchCreateArchiveJob');
         request.setMethod('POST');
         request.setHeader('Content-Type', 'application/json');
         request.setHeader('Authorization', 'Bearer ' + accessToken);

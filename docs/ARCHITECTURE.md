@@ -99,7 +99,7 @@ Storage choice in the request body:
 2. Trigger creates child configurations for cascade-delete children.
 3. `@future(callout=true)` → `ArchiveService`:
    - `POST callout:Server_API/auth/scArchToken` → bearer token
-   - `POST callout:Server_API_v2/archive/scArchCreateArchiveJob` (create) or `PUT …/archive/jobs/<id>` (update)
+   - `POST callout:Server_API/archive/scArchCreateArchiveJob` (create) or `PUT …/archive/jobs/<id>` (update)
 
 ### Nightly run
 `ArchiveScheduler` → `ArchiveBatch` → one job per parent configuration → stamps `Last_Archive_Date__c`.
@@ -134,7 +134,7 @@ All requests send `Authorization: Bearer <token>` (except the token call) and
 
 | Concern | Implementation |
 |---|---|
-| Endpoints | Only via Named Credentials `Server_API` / `Server_API_v2`, authenticated through External Credential `Server` (principal `scArch_Principal`). No hard-coded hosts. |
+| Endpoints | Only via the Named Credential `Server_API` (scArch server `/api/v1`), authenticated through External Credential `Server` (principal `scArch_Principal`). No hard-coded hosts. |
 | Who can configure | `AccessControl.requireAdmin()` on every admin `@AuraEnabled` method: `Admin` custom permission or Modify All Data. |
 | Server path for reads | Fixed to `/archive/read/scArchQuery` in Apex; pages cannot change it, and only objects with an Archive Configuration can be read. |
 | Who can view archives | `AccessControl.requireUser()`: `Viewer` or admin. |
@@ -157,7 +157,7 @@ npm test            # LWC Jest
 | `ArchivedDataControllerTest` | Paged reads, column metadata |
 | `AccessControlTest` | Admin pass / standard user blocked |
 
-Callout tests match on endpoint fragments such as `Server_API_v2/archive/scArchCreateArchiveJob`.
+Callout tests match on endpoint fragments such as `/archive/scArchCreateArchiveJob`.
 
 ## 8. Naming
 
