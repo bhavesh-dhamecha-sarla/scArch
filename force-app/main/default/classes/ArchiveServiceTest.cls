@@ -450,7 +450,7 @@ private class ArchiveServiceTest {
                 return response;
             }
 
-            if (request.getEndpoint().contains('Server_API_v2/archive/scArchCreateArchiveJob')) {
+            if (request.getEndpoint().contains('/archive/scArchCreateArchiveJob')) {
                 response.setBody('{"code":"0","message":"success","data":{"status":"Accepted","jobId":"job_123"}}');
                 return response;
             }
