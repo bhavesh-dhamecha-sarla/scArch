@@ -37,7 +37,11 @@ export default class AdminCenter extends LightningElement {
     companyName = '';
     email = '';
     productKey = '';
-    dataHostedToggle = false;
+    // Where archived data is stored. Matches the registration API:
+    // 'customer' -> dataHosted: true + archiveStorage, 'scarch' -> dataHosted: false
+    storageOption = 'scarch';
+    storageEngine = 'mssql';
+    storageAuthentication = 'sql_password';
     renewalKey = '';
     registrationStatus = '';
     subscriptionStatus = '';
@@ -64,7 +68,7 @@ export default class AdminCenter extends LightningElement {
 
     // Database Setup
     dbHost = '';
-    dbPort = '5432';
+    dbPort = '1433';
     dbName = '';
     dbUser = '';
     dbPass = '';
@@ -223,7 +227,7 @@ export default class AdminCenter extends LightningElement {
         this.subscriptionExpiry = data.subscriptionExpiry || '';
         this.namedCredential = data.namedCredential || '';
         this.dbHost = data.databaseHost || data.dbHost || '';
-        this.dbPort = data.databasePort || data.dbPort || '5432';
+        this.dbPort = data.databasePort || data.dbPort || '1433';
         this.dbName = data.databaseName || data.dbName || '';
         this.dbUser = data.databaseUser || data.dbUser || '';
         // Passwords are never sent to the browser; blank means "keep the saved one".
@@ -1006,14 +1010,6 @@ export default class AdminCenter extends LightningElement {
             clientId: this.clientId,
             clientSecret: this.clientSecret,
             clientName: this.clientName,
-            dbHost: this.dbHost,
-            dbPort: this.dbPort,
-            dbName: this.dbName,
-            dbUser: this.dbUser,
-            dbPass: this.dbPass,
-            sfUsername: this.sfUsername,
-            sfToken: this.sfToken,
-            sfDomain: this.sfDomain,
             productKey: this.productKey,
             registrationStatus: this.registrationStatus,
             objectEntries: newOnlyObjectEntries
@@ -1161,8 +1157,46 @@ export default class AdminCenter extends LightningElement {
         this[field] = event.target.checked;
     }
 
-    handleDataHostedToggle(event) {
-        this.dataHostedToggle = event.target.checked;
+    get storageOptions() {
+        return [
+            { label: 'scArch-managed database', value: 'scarch' },
+            { label: "My company's own database (SQL Server)", value: 'customer' }
+        ];
+    }
+
+    get engineOptions() {
+        return [{ label: 'Microsoft SQL Server (mssql)', value: 'mssql' }];
+    }
+
+    get authenticationOptions() {
+        return [{ label: 'SQL Server login (sql_password)', value: 'sql_password' }];
+    }
+
+    get isCustomerStorage() {
+        return this.storageOption === 'customer';
+    }
+
+    handleStorageOptionChange(event) {
+        this.storageOption = event.detail.value;
+    }
+
+    // Returns the archiveStorage object for the registration API, or null after
+    // showing which required fields are missing.
+    buildArchiveStorage() {
+        const inputs = [...this.template.querySelectorAll('.storage-field')];
+        const allValid = inputs.reduce((valid, input) => input.reportValidity() && valid, true);
+        if (!allValid) {
+            return null;
+        }
+        return {
+            engine: this.storageEngine,
+            host: (this.dbHost || '').trim(),
+            port: parseInt(this.dbPort, 10),
+            database: (this.dbName || '').trim(),
+            authentication: this.storageAuthentication,
+            username: (this.dbUser || '').trim(),
+            password: this.dbPass
+        };
     }
 
     async handleRegisterInstance() {
@@ -1263,16 +1297,34 @@ export default class AdminCenter extends LightningElement {
             return;
         }
 
+        let archiveStorage = null;
+        if (this.isCustomerStorage) {
+            archiveStorage = this.buildArchiveStorage();
+            if (!archiveStorage) {
+                this.dispatchEvent(
+                    new ShowToastEvent({
+                        title: 'Database details missing',
+                        message: 'Fill in all database fields to store data in your own database.',
+                        variant: 'error'
+                    })
+                );
+                return;
+            }
+        }
+
         this.isLoading = true;
         try {
             const result = await registerOrg({
                 firstName: this.firstName,
                 lastName: this.lastName,
                 email: this.email,
-                dataHosted: this.dataHostedToggle,
+                dataHosted: this.isCustomerStorage,
                 companyName: this.companyName,
-                companyTimeZone: this.timeZone
+                companyTimeZone: this.timeZone,
+                archiveStorageJson: archiveStorage ? JSON.stringify(archiveStorage) : null
             });
+            // The database password is only sent to the scArch server; never keep it in the page.
+            this.dbPass = '';
 
             this.productKey = result.productKey || '';
             this.registrationStatus = result.registrationStatus || 'Registered';
