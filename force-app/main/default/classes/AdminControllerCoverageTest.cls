@@ -444,6 +444,7 @@ private class AdminControllerCoverageTest {
         System.assertEquals('success', result.get('status'));
         Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.registrationBody);
         System.assertEquals(true, sent.get('dataHosted'), 'dataHosted must be true for a customer-managed database');
+        System.assertEquals('callout:Server_API_v2/init/scArchRegistration', mock.registrationEndpoint, 'Own-database registration goes to /api/v2');
         Map<String, Object> storage = (Map<String, Object>) sent.get('archiveStorage');
         System.assertEquals('mssql', storage.get('engine'));
         System.assertEquals('sql.customer.com', storage.get('host'), 'Values are trimmed');
@@ -475,6 +476,7 @@ private class AdminControllerCoverageTest {
         Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.registrationBody);
         System.assertEquals(false, sent.get('dataHosted'));
         System.assertEquals(false, sent.containsKey('archiveStorage'));
+        System.assertEquals('callout:Server_API/init/scArchRegistration', mock.registrationEndpoint, 'scArch-hosted registration goes to /api/v1');
     }
 
     @IsTest
@@ -518,6 +520,7 @@ private class AdminControllerCoverageTest {
 
     private class RegistrationCaptureMock implements HttpCalloutMock {
         String registrationBody;
+        String registrationEndpoint;
 
         public HttpResponse respond(HttpRequest request) {
             HttpResponse response = new HttpResponse();
@@ -525,6 +528,7 @@ private class AdminControllerCoverageTest {
             response.setStatusCode(200);
             if (request.getEndpoint().contains('/init/scArchRegistration')) {
                 registrationBody = request.getBody();
+                registrationEndpoint = request.getEndpoint();
                 response.setBody('{"code":"0","message":"success","data":{"credentials":{"userId":"user","password":"pass"},"productKey":"product-key","expiryDate":"2027-01-01"}}');
             } else {
                 response.setBody('{"code":"0","data":{"access_token":"token"}}');

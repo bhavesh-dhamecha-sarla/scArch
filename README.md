@@ -39,7 +39,7 @@ force-app/main/default/         Packaged scArch metadata
   externalCredentials/          Server (identity for server callouts)
   lwc/                          adminCenter, archivedDataTable,
                                 archiveObjectTable, fieldPicker
-  namedCredentials/             Server_API (scArch server, /api/v1)
+  namedCredentials/             Server_API (/api/v1), Server_API_v2 (/api/v2, own-database registration)
   objects/                      Admin_Config__c, Archive_Configuration__c
   permissionsets/               Admin, Viewer
   tabs/                         Admin Center, Archive Configurations
@@ -74,6 +74,6 @@ Husky runs Prettier and ESLint on staged files before each commit.
 Pre-release. Open items before the first managed-package version:
 
 - Register a namespace and set it in `sfdx-project.json`
-- Switch the `Server_API` Named Credential from the dev server to the production server URL
+- Switch the `Server_API` and `Server_API_v2` Named Credentials from the dev server to the production server URL
 - Job run tracking, per-object frequency handling, failure notifications
 - Apex test coverage ≥ 85% and LWC Jest tests

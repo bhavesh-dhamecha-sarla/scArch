@@ -92,6 +92,8 @@ Storage choice in the request body:
 { "dataHosted": false }
 ```
 
+Registration with the customer's own database is sent to `callout:Server_API_v2/init/scArchRegistration` (`/api/v2`); scArch-hosted registration goes to `callout:Server_API/init/scArchRegistration` (`/api/v1`). All other calls use `Server_API`.
+
 `AdminController.buildArchiveStorage` validates the details (all required; engine `mssql`; authentication `sql_password`; port 1–65535) before the callout.
 
 ### Schedule an object (Object Details / Quick Schedule)
@@ -134,7 +136,7 @@ All requests send `Authorization: Bearer <token>` (except the token call) and
 
 | Concern | Implementation |
 |---|---|
-| Endpoints | Only via the Named Credential `Server_API` (scArch server `/api/v1`), authenticated through External Credential `Server` (principal `scArch_Principal`). No hard-coded hosts. |
+| Endpoints | Only via Named Credentials `Server_API` (`/api/v1`, all calls) and `Server_API_v2` (`/api/v2`, own-database registration only), authenticated through External Credential `Server` (principal `scArch_Principal`). No hard-coded hosts. |
 | Who can configure | `AccessControl.requireAdmin()` on every admin `@AuraEnabled` method: `Admin` custom permission or Modify All Data. |
 | Server path for reads | Fixed to `/archive/read/scArchQuery` in Apex; pages cannot change it, and only objects with an Archive Configuration can be read. |
 | Who can view archives | `AccessControl.requireUser()`: `Viewer` or admin. |

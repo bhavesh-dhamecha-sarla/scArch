@@ -51,6 +51,7 @@
     </types>
     <types>
         <members>Server_API</members>
+        <members>Server_API_v2</members>
         <name>NamedCredential</name>
     </types>
     <types>

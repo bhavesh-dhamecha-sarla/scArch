@@ -40,7 +40,7 @@ What gets installed:
 | Lightning app | scArch |
 | Tabs | scArch Admin Center, Archive Configurations |
 | Permission sets | scArch Admin, scArch User |
-| Named Credential | Server_API |
+| Named Credentials | Server_API (all calls), Server_API_v2 (registration with your own database only) |
 | External Credential | Server |
 | Objects | scArch Admin Config (protected custom setting), scArch Archive Configuration |
 
@@ -54,7 +54,9 @@ All calls from Salesforce to the scArch server go through Named Credentials;
 there are no hard-coded URLs in the code.
 
 1. **Setup → Named Credentials → Named Credentials tab**
-   - **scArch API** (`Server_API`) points at the scArch server, e.g. `https://<your-scarch-server>/api/v1`. Change it only if scArch support asks you to.
+   - **scArch API** (`Server_API`) points at the scArch server, e.g. `https://<your-scarch-server>/api/v1`.
+   - **scArch API v2 (customer database)** (`Server_API_v2`) points at the same server's `/api/v2`. It is used only to register with your own SQL Server database.
+   - Change these only if scArch support asks you to.
 2. **Setup → Named Credentials → External Credentials tab → scArch Server**
    - Confirm the principal **scArch_Principal** exists. Add any authentication
      parameters your scArch server requires.

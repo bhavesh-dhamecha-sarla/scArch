@@ -1276,8 +1276,13 @@ public with sharing class AdminController {
                 payload.put('archiveStorage', archiveStorage);
             }
 
+            // Storage details are only sent at registration: the customer's own SQL Server
+            // registers through /api/v2, scArch-hosted storage through /api/v1.
+            String registrationCredential = archiveStorage != null
+                ? ArchiveService.CUSTOMER_STORAGE_NAMED_CREDENTIAL
+                : namedCredential;
             HttpRequest request = new HttpRequest();
-            request.setEndpoint('callout:' + namedCredential + '/init/scArchRegistration');
+            request.setEndpoint('callout:' + registrationCredential + '/init/scArchRegistration');
             request.setMethod('POST');
             request.setHeader('Content-Type', 'application/json');
             request.setBody(JSON.serialize(payload));

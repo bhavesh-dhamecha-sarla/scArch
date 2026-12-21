@@ -1,7 +1,9 @@
 public with sharing class ArchiveService {
-    // Named Credential shipped with the package. It points at the scArch server's /api/v1
-    // base URL and uses the Server External Credential.
+    // Named Credentials shipped with the package; both use the Server External Credential.
+    // Server_API (/api/v1) is used for every call. Server_API_v2 (/api/v2) is used only to
+    // register an org whose archive is stored in the customer's own SQL Server database.
     public static final String DEFAULT_NAMED_CREDENTIAL = 'Server_API';
+    public static final String CUSTOMER_STORAGE_NAMED_CREDENTIAL = 'Server_API_v2';
     public class ArchiveResult {
         public Id configId;
         public Boolean success;
