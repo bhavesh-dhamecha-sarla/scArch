@@ -11,10 +11,6 @@
     {
       "path": "sample-data",
       "default": false
-    },
-    {
-      "path": "eca-policies",
-      "default": false
     }
   ],
   "name": "scArch",

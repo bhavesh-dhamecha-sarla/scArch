@@ -165,8 +165,7 @@ Callout tests match on endpoint fragments such as `/archive/scArchCreateArchiveJ
 API names carry no product prefix; the namespace provides it. With namespace
 `scarch`, `Admin_Config__c` installs as `scarch__Admin_Config__c` and the
 `AdminController` class as `scarch.AdminController`. Labels shown to users keep
-the "scArch" product name. The External Client App `scArch_Integration` keeps its
-name because it is bound to a specific org.
+the "scArch" product name.
 
 ## 9. Packaging
 
@@ -176,7 +175,19 @@ name because it is bound to a specific org.
   `sf package create --name scArch --package-type Managed --path force-app`.
 - Apex is on API 66.0 (`WITH USER_MODE` requires 58+).
 
-## 10. Known gaps
+## 10. Salesforce access for the scArch server
+
+The server signs in to each customer org with the OAuth 2.0 **client credentials flow**
+through a **Local external client app the customer creates after install** (see the Admin
+Guide). The external client app is not part of the package: packaging it failed with
+`These entities are not supported: [ExtlClntAppOauthSecuritySettings]`.
+
+`AdminController.registerInstance` (Client Details → Connect) sends `orgId`, `environment`,
+`orgDomain`, `apiVersion`, `runtimeKey` (consumer key) and `runtimeToken` (consumer secret) to
+`POST /api/v1/instances/scArchClientDetails`. The server uses the org domain and these
+credentials to request tokens for the customer's Run As user.
+
+## 11. Known gaps
 
 - No job-run tracking object; failures only reach debug logs.
 - Batch ignores `Archive_Frequency__c` and `Status__c`; one token + one job

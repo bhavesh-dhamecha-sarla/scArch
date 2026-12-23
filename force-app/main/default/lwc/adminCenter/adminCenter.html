@@ -375,7 +375,11 @@
         >
           <div class="slds-form_stacked slds-p-around_small">
             <div class="slds-text-color_weak slds-m-bottom_medium">
-              Enter the client credentials that should be used for instance registration.
+              Connect scArch to this org so the scArch server can read and delete archived records.
+              Before registering, in Setup → External Client App Manager create a <strong>Local</strong> external
+              client app with the <strong>api</strong> scope and <strong>Enable Client Credentials Flow</strong>,
+              set its <strong>Run As</strong> user to your scArch integration user, then copy its Consumer Key
+              and Consumer Secret here. See the scArch Admin Guide for the full steps.
             </div>
             <lightning-input
               label="Client Name"
@@ -384,19 +388,19 @@
               data-field="clientName"
             ></lightning-input>
             <lightning-input
-              label="Client Account ID"
+              label="Consumer Key"
               value={clientId}
               onchange={handleClientIdInput}
             ></lightning-input>
             <lightning-input
-              label="Client Secret"
+              label="Consumer Secret"
               type="password"
               value={clientSecret}
               placeholder={clientSecretPlaceholder}
               onchange={handleClientSecretInput}
             ></lightning-input>
             <lightning-button
-              label="Register Instance"
+              label="Connect"
               variant="brand"
               class="slds-m-top_small"
               onclick={handleRegisterInstance}

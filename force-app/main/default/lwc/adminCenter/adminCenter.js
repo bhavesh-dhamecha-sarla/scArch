@@ -1163,8 +1163,8 @@ export default class AdminCenter extends LightningElement {
         if (!this.clientId) {
             this.dispatchEvent(
                 new ShowToastEvent({
-                    title: 'Missing Client ID',
-                    message: 'Please enter your client ID before registering the instance.',
+                    title: 'Missing Consumer Key',
+                    message: 'Enter the Consumer Key of your scArch external client app before connecting.',
                     variant: 'error'
                 })
             );
@@ -1174,8 +1174,8 @@ export default class AdminCenter extends LightningElement {
         if (!this.clientSecret && !this.hasClientSecret) {
             this.dispatchEvent(
                 new ShowToastEvent({
-                    title: 'Missing Client Secret',
-                    message: 'Please enter your client secret before registering the instance.',
+                    title: 'Missing Consumer Secret',
+                    message: 'Enter the Consumer Secret of your scArch external client app before connecting.',
                     variant: 'error'
                 })
             );
