@@ -6,6 +6,7 @@
     <isGuestCodeCredFlowEnabled>false</isGuestCodeCredFlowEnabled>
     <isTokenExchangeFlowEnabled>false</isTokenExchangeFlowEnabled>
     <label>scArch_Integration_oauthPlcy</label>
+    <namedUserJwtSessionTimeoutType>UserSession</namedUserJwtSessionTimeoutType>
     <permittedUsersPolicyType>AllSelfAuthorized</permittedUsersPolicyType>
     <refreshTokenPolicyType>SpecificInactivity</refreshTokenPolicyType>
     <refreshTokenValidityPeriod>30</refreshTokenValidityPeriod>
