@@ -1,12 +1,12 @@
 {
   "packageDirectories": [
     {
-      "path": "force-app",
-      "default": true,
-      "package": "scArch",
       "versionName": "ver 0.1",
       "versionNumber": "0.1.0.NEXT",
-      "definitionFile": "config/project-scratch-def.json"
+      "path": "force-app",
+      "default": false,
+      "package": "scArch",
+      "versionDescription": ""
     },
     {
       "path": "sample-data",
@@ -14,8 +14,11 @@
     }
   ],
   "name": "scArch",
-  "namespace": "sc_Arch",
+  "namespace": "Sc_Arch",
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "66.0",
-  "defaultLwcLanguage": "javascript"
+  "defaultLwcLanguage": "javascript",
+  "packageAliases": {
+    "scArch": "0Hohk0000000mJBCAY"
+  }
 }
