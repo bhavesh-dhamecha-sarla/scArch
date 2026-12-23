@@ -60,8 +60,6 @@ there are no hard-coded URLs in the code.
 2. **Setup → Named Credentials → External Credentials tab → scArch Server**
    - Confirm the principal **scArch_Principal** exists. Add any authentication
      parameters your scArch server requires.
-3. Leave *Named Credential* in the Admin Center **Webserver Setup** tab blank to use
-   `Server_API`, or enter another Named Credential name to override it.
 
 ## 4. Assign permissions
 
@@ -87,7 +85,6 @@ Open **App Launcher → scArch → scArch Admin Center**. Work through the tabs 
 | 1 | **Registration Form** | Review the org details, choose **where archived data is stored**, and register. The server returns a product key and the status becomes *Registered*. See [Choosing where data is stored](#choosing-where-data-is-stored). |
 | 2 | **Subscription** | Enter a renewal key when your subscription is extended. |
 | 3 | **Client Details** | Enter the client name, account ID and secret issued by scArch. Saved secrets are never shown again; leave the field blank to keep the current value. |
-| 4 | **Webserver Setup** | Optional Named Credential override (see step 3 above). |
 | 6 | **Salesforce Setup** | Login domain, username and password + security token of the integration user. The server uses these to read records. |
 | 7 | **Object Details** | Choose an object, its fields, whether to include child records, and the date range / frequency. Saving creates an *Archive Configuration* and sends the job to the server. |
 | 8 | **Quick Schedule** | Fast path: pick an object and date range and schedule it, with or without related objects. |

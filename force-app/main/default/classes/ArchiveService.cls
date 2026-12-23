@@ -11,10 +11,7 @@ public with sharing class ArchiveService {
     }
 
     public static String getDefaultNamedCredential() {
-        Admin_Config__c mainSetting = Admin_Config__c.getInstance('Default');
-        return mainSetting != null && String.isNotBlank(mainSetting.Named_Credential__c)
-            ? mainSetting.Named_Credential__c
-            : DEFAULT_NAMED_CREDENTIAL;
+        return DEFAULT_NAMED_CREDENTIAL;
     }
 
     public static Boolean isSandboxOrganization() {

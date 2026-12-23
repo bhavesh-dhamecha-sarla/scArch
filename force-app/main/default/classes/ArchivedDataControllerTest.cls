@@ -57,8 +57,7 @@ private class ArchivedDataControllerTest {
     @isTest
     static void testPagedApiDataAndFallbackModel() {
         Admin_Config__c setting = new Admin_Config__c(
-            Name = 'Default', Named_Credential__c = 'Server_API',
-            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+            Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
         insert setting;
         insert new Archive_Configuration__c(Name = 'PagedAccount', Object_Name__c = 'Account', Is_Parent__c = true);

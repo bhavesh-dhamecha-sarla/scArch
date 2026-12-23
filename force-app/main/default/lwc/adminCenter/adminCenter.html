@@ -404,38 +404,6 @@
           </div>
         </lightning-tab>
 
-        <lightning-tab
-          label="Webserver Setup"
-          value="webserverSetup"
-          icon-name="utility:server"
-        >
-          <div class="slds-form_stacked slds-p-around_small">
-            <div class="slds-text-color_weak slds-m-bottom_medium">
-              Configure the connection to your Python Middleware using a Named Credential.
-            </div>
-            <div class="slds-text-color_weak slds-m-bottom_medium">
-              <strong>Instructions:</strong><br/>
-              1. Go to Setup → Named Credentials<br/>
-              2. Create a new Named Credential with:<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;- URL: Your middleware API endpoint (e.g., https://api.yourdomain.com)<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;- Authentication: API Key or OAuth as needed<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;- Certificate: If required<br/>
-              3. Enter the Named Credential Name below
-            </div>
-            <lightning-input
-              label="Named Credential Name"
-              value={namedCredential}
-              onchange={handleInputChange}
-              data-field="namedCredential"
-              placeholder="My_Middleware_Credential"
-            ></lightning-input>
-            <template if:true={namedCredentialError}>
-              <div class="slds-text-color_error slds-m-top_xx-small">
-                {namedCredentialError}
-              </div>
-            </template>
-          </div>
-        </lightning-tab>
 
         <!-- Database Setup tab hidden for now
         <lightning-tab

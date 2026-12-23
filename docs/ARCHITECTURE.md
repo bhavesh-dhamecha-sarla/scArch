@@ -37,7 +37,7 @@ never deleted before the archive copy is confirmed.
 
 | Component | Role |
 |---|---|
-| `adminCenter` | Nine-tab admin console (registration → scheduled jobs). Also exposed as the *scArch Admin Center* tab. |
+| `adminCenter` | Six-tab admin console (Registration, Subscription, Client Details, Object Details, Quick Schedule, Scheduled Jobs). Also exposed as the *scArch Admin Center* tab. |
 | `fieldPicker` | Field selection used by Object Details. |
 | `archiveObjectTable` | Scheduled-jobs list with edit/delete. |
 | `archivedDataTable` | Reusable paged table of archived records for App/Home/Record pages. |
@@ -55,7 +55,6 @@ never deleted before the archive copy is confirmed.
 | `Registration_Status__c`, `Product_Key__c`, `License_Key__c` | Registration and licensing |
 | `Registered_User_Id__c`, `Registered_Password__c` | Credentials for `/auth/scArchToken` |
 | `Client_Name__c`, `Client_ID__c`, `Client_Secret__c` | Client instance details (secret stored only in `Client_Secret__c`) |
-| `Named_Credential__c` | Optional override; blank → `Server_API` |
 | `DB_Host__c`, `DB_Port__c`, `DB_Name__c`, `DB_User__c` | Customer database details sent at registration, kept for reference. The password is sent to the server only and never stored. |
 | `SF_Domain__c`, `SF_Username__c`, `SF_Token__c` | Integration user the server logs in as |
 | `Frequency__c`, `Object_Name__c`, `Parent_Object__c`, `Is_Parent__c`, `Is_Child__c`, `Archive_Children__c` | Legacy per-object fields |

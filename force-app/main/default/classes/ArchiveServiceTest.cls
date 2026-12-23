@@ -50,7 +50,6 @@ private class ArchiveServiceTest {
     static void saveQuickSchedule_callsDescribeDrivenApiWithoutNamedCredential() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -81,7 +80,6 @@ private class ArchiveServiceTest {
     static void saveQuickSchedule_createsChildConfigRecordsForMasterAndLookupRelations() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -133,7 +131,6 @@ private class ArchiveServiceTest {
     static void saveQuickSchedule_updatesExistingParentRecordInsteadOfDuplicatingIt() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -181,7 +178,6 @@ private class ArchiveServiceTest {
     static void saveQuickSchedule_promotesExistingChildRecordToParentWithoutDuplication() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -232,7 +228,6 @@ private class ArchiveServiceTest {
     static void saveQuickSchedule_setsStatusToActiveForParentAndChildRows() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -279,14 +274,12 @@ private class ArchiveServiceTest {
     static void saveAdminConfiguration_triggersLegacyNamedCredentialCallout() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
         insert setting;
 
         String configJson = JSON.serialize(new Map<String, Object>{
-            'namedCredential' => 'scArch_Integration',
             'clientId' => 'client-123',
             'clientSecret' => 'secret-456',
             'clientName' => 'Contoso',
@@ -318,7 +311,6 @@ private class ArchiveServiceTest {
     @isTest
     static void saveAdminConfiguration_persistsClientCredentials() {
         String configJson = JSON.serialize(new Map<String, Object>{
-            'namedCredential' => 'My_Named_Credential',
             'clientId' => 'client-123',
             'clientSecret' => 'secret-456',
             'clientName' => 'Contoso',
@@ -340,8 +332,7 @@ private class ArchiveServiceTest {
     @isTest
     static void serviceMethods_buildPayloadsAndMetadata() {
         Admin_Config__c setting = new Admin_Config__c(
-            Name = 'Default', Named_Credential__c = 'Server_API',
-            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+            Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
         upsert setting;
 
@@ -381,8 +372,7 @@ private class ArchiveServiceTest {
     @isTest
     static void serviceMethods_sendCalloutsAndSerialize() {
         Admin_Config__c setting = new Admin_Config__c(
-            Name = 'Default', Named_Credential__c = 'Server_API',
-            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+            Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
         upsert setting;
         Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
@@ -415,8 +405,7 @@ private class ArchiveServiceTest {
     @isTest
     static void batchAndSchedulerExecuteWithoutFailures() {
         Admin_Config__c setting = new Admin_Config__c(
-            Name = 'Default', Named_Credential__c = 'Server_API',
-            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
+            Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
         upsert setting;
 
@@ -485,7 +474,6 @@ private class ArchiveServiceTest {
     static void saveAdminConfiguration_convertsSelectedFieldListToString() {
         Admin_Config__c defaultConfig = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -494,7 +482,6 @@ private class ArchiveServiceTest {
         Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
 
         Map<String, Object> payload = new Map<String, Object>{
-            'namedCredential' => 'My_Named_Credential',
             'clientId' => 'client-123',
             'clientSecret' => 'secret-456',
             'clientName' => 'Contoso',
@@ -531,7 +518,6 @@ private class ArchiveServiceTest {
     static void saveAdminConfiguration_preservesExistingRecordsWhenAddingNewOnly() {
         Admin_Config__c defaultConfig = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'scArch_Integration',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'secret'
         );
@@ -553,7 +539,6 @@ private class ArchiveServiceTest {
         Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
 
         Map<String, Object> payload = new Map<String, Object>{
-            'namedCredential' => 'My_Named_Credential',
             'clientId' => 'client-123',
             'clientSecret' => 'secret-456',
             'clientName' => 'Contoso',

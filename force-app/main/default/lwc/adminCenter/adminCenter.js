@@ -12,7 +12,6 @@ import saveObjectDetailConfiguration from '@salesforce/apex/AdminController.save
 import saveQuickSchedule from '@salesforce/apex/AdminController.saveQuickSchedule';
 import updateArchiveConfiguration from '@salesforce/apex/AdminController.updateArchiveConfiguration';
 import deleteArchiveConfiguration from '@salesforce/apex/AdminController.deleteArchiveConfiguration';
-import validateNamedCredential from '@salesforce/apex/AdminController.validateNamedCredential';
 
 export default class AdminCenter extends LightningElement {
     isLoading = false;
@@ -63,8 +62,6 @@ export default class AdminCenter extends LightningElement {
     hasClientSecret = false;
     licenseKey = '';
 
-    // Webserver Setup
-    namedCredential = '';
 
     // Database Setup
     dbHost = '';
@@ -77,8 +74,6 @@ export default class AdminCenter extends LightningElement {
     sfUsername = '';
     sfToken = '';
     sfDomain = 'login';
-    namedCredentialError = '';
-    isNamedCredentialValid = true;
 
     // Object Details
     objectEntries = [
@@ -225,7 +220,6 @@ export default class AdminCenter extends LightningElement {
         this.productKey = data.productKey || '';
         this.registrationStatus = data.registrationStatus || '';
         this.subscriptionExpiry = data.subscriptionExpiry || '';
-        this.namedCredential = data.namedCredential || '';
         this.dbHost = data.databaseHost || data.dbHost || '';
         this.dbPort = data.databasePort || data.dbPort || '1433';
         this.dbName = data.databaseName || data.dbName || '';
@@ -989,16 +983,6 @@ export default class AdminCenter extends LightningElement {
 
     async handleObjectDetailSave() {
 
-        if (!this.isNamedCredentialValid) {
-            this.dispatchEvent(
-                new ShowToastEvent({
-                    title: 'Validation Error',
-                    message: 'Please provide a valid named credential before saving.',
-                    variant: 'error'
-                })
-            );
-            return;
-        }
 
         const validObjectEntries = this.objectEntries.filter((entry) => entry.objectName).map((entry) => ({
             ...entry,
@@ -1006,7 +990,6 @@ export default class AdminCenter extends LightningElement {
         }));
         const newOnlyObjectEntries = validObjectEntries.filter((entry) => !entry.isExisting);
         const payload = {
-            namedCredential: this.namedCredential,
             clientId: this.clientId,
             clientSecret: this.clientSecret,
             clientName: this.clientName,
@@ -1114,10 +1097,6 @@ export default class AdminCenter extends LightningElement {
             : event.target.value;
 
         this[field] = value;
-
-        if (field === 'namedCredential') {
-            await this.validateNamedCredential(value);
-        }
     }
 
     handleClientIdInput(event) {
@@ -1132,25 +1111,6 @@ export default class AdminCenter extends LightningElement {
         this.clientSecret = event.target.value;
     }
 
-    async validateNamedCredential(credentialName) {
-        if (!credentialName) {
-            this.namedCredentialError = '';
-            this.isNamedCredentialValid = true;
-            return;
-        }
-
-        try {
-            const isValid = await validateNamedCredential({ credentialName });
-            this.isNamedCredentialValid = isValid === true;
-            this.namedCredentialError = this.isNamedCredentialValid
-                ? ''
-                : 'Named credential not found in this org.';
-        } catch (error) {
-            this.isNamedCredentialValid = false;
-            this.namedCredentialError = 'Unable to verify named credential.';
-            console.error('Named credential validation failed', error);
-        }
-    }
 
     handleCheckboxChange(event) {
         const field = event.target.dataset.field;

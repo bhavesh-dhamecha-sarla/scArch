@@ -272,20 +272,6 @@ public with sharing class AdminController {
         return relatedOptions;
     }
 
-    @AuraEnabled(cacheable=true)
-    public static Boolean validateNamedCredential(String credentialName) {
-        AccessControl.requireAdmin();
-        if (String.isBlank(credentialName)) {
-            return true;
-        }
-
-        try {
-            List<SObject> results = [SELECT DeveloperName FROM NamedCredential WHERE DeveloperName = :credentialName LIMIT 1];
-            return !results.isEmpty();
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
     @TestVisible
     private static String normalizeFieldSelectionValue(Object fieldValue) {
@@ -475,7 +461,6 @@ public with sharing class AdminController {
             Admin_Config__c mainSetting = Admin_Config__c.getInstance('Default');
 
             if (mainSetting == null) {
-                result.put('namedCredential', null);
                 result.put('clientId', null);
                 result.put('clientSecret', null);
                 result.put('hasClientSecret', false);
@@ -487,7 +472,6 @@ public with sharing class AdminController {
                 return result;
             }
 
-            result.put('namedCredential', mainSetting.Named_Credential__c);
             result.put('clientId', mainSetting.get('Client_ID__c'));
             // Never send stored secrets to the browser; the UI only needs to know one is saved.
             result.put('clientSecret', null);
@@ -713,11 +697,10 @@ public with sharing class AdminController {
                 insert as user childConfigsToInsert;
             }
 
-            // The describe-driven endpoint uses the public API path, so a blank Named Credential is valid.
             if (!Test.isRunningTest()
                 && String.isNotBlank(mainSetting.Registered_User_Id__c)
                 && String.isNotBlank(mainSetting.Registered_Password__c)) {
-                triggerQuickScheduleJobsFuture(mainSetting.Named_Credential__c, configJson);
+                triggerQuickScheduleJobsFuture(ArchiveService.getDefaultNamedCredential(), configJson);
             }
 
             return true;
@@ -740,7 +723,6 @@ public with sharing class AdminController {
 
             String clientId = config.containsKey('clientId') ? (String) config.get('clientId') : null;
             String clientSecret = config.containsKey('clientSecret') ? (String) config.get('clientSecret') : null;
-            String namedCredentialValue = config.containsKey('namedCredential') ? (String) config.get('namedCredential') : null;
             String clientNameValue = config.containsKey('clientName') ? (String) config.get('clientName') : null;
             // The Admin Center sends dbHost/dbPort/dbName/dbUser; older callers send databaseHost/...
             String dbHostValue = firstValue(config, 'databaseHost', 'dbHost');
@@ -748,9 +730,6 @@ public with sharing class AdminController {
             String dbNameValue = firstValue(config, 'databaseName', 'dbName');
             String dbUserValue = firstValue(config, 'databaseUser', 'dbUser');
 
-            if (String.isNotBlank(namedCredentialValue)) {
-                mainSetting.Named_Credential__c = namedCredentialValue;
-            }
             if (String.isNotBlank(clientId)) {
                 mainSetting.put('Client_ID__c', clientId);
             }

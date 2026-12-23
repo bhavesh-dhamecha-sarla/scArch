@@ -12,7 +12,6 @@ private class AdminControllerCoverageTest {
     private static Admin_Config__c insertSettings() {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'Server_API',
             Registered_User_Id__c = 'api_user',
             Registered_Password__c = 'api_password',
             Client_ID__c = 'client-id',
@@ -242,9 +241,6 @@ private class AdminControllerCoverageTest {
         System.assertEquals(0, AdminController.getRelatedLookupObjects(null).size());
         System.assertEquals(0, AdminController.getRelatedLookupObjects('Not_An_Object__c').size());
         System.assertNotEquals(null, AdminController.getRelatedLookupObjects('Account'));
-
-        System.assertEquals(true, AdminController.validateNamedCredential(''));
-        System.assertEquals(false, AdminController.validateNamedCredential('Credential_That_Does_Not_Exist'));
     }
 
     @IsTest
@@ -294,7 +290,7 @@ private class AdminControllerCoverageTest {
 
     @IsTest
     static void registerInstance_requiresClientCredentials() {
-        insert new Admin_Config__c(Name = 'Default', Named_Credential__c = 'Server_API');
+        insert new Admin_Config__c(Name = 'Default');
 
         Boolean failed = false;
         try {

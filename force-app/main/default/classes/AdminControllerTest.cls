@@ -25,7 +25,6 @@ private class AdminControllerTest {
     static void registerInstance_usesClientSecretFromCustomSetting() {
         Admin_Config__c config = new Admin_Config__c(
             Name = 'Default',
-            Named_Credential__c = 'Test_Named_Credential',
             Client_ID__c = 'client-123',
             Client_Name__c = 'Contoso',
             Registered_User_Id__c = 'user',
@@ -160,7 +159,7 @@ private class AdminControllerTest {
     @isTest
     static void registerOrgAndRenewSubscription_returnSuccess() {
         Admin_Config__c setting = new Admin_Config__c(
-            Name = 'Default', Named_Credential__c = 'Test_Named_Credential'
+            Name = 'Default'
         );
         insert setting;
         Test.setMock(HttpCalloutMock.class, new RegistrationMock());
@@ -178,7 +177,7 @@ private class AdminControllerTest {
 
     @isTest
     static void renewSubscription_returnsSuccessAndStoresExpiry() {
-        insert new Admin_Config__c(Name = 'Default', Named_Credential__c = 'Test_Named_Credential');
+        insert new Admin_Config__c(Name = 'Default');
         Test.setMock(HttpCalloutMock.class, new RegistrationMock());
 
         Test.startTest();
