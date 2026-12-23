@@ -23,6 +23,7 @@ private class AdminControllerTest {
 
     @isTest
     static void registerInstance_usesClientSecretFromCustomSetting() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c config = new Admin_Config__c(
             Name = 'Default',
             Client_ID__c = 'client-123',
@@ -44,6 +45,7 @@ private class AdminControllerTest {
         Admin_Config__c updatedConfig = Admin_Config__c.getInstance('Default');
         System.assertEquals('secret-456', updatedConfig.Client_Secret__c);
         System.assertEquals('db.example.com', updatedConfig.DB_Host__c, 'Registering the instance must not change the database details');
+        }
     }
 
     private class MockHttpResponseGenerator implements HttpCalloutMock {
@@ -77,6 +79,7 @@ private class AdminControllerTest {
 
     @isTest
     static void saveObjectDetailConfiguration_savesClientSecretAndDbFields() {
+        System.runAs(TestUsers.admin()) {
         insert new Admin_Config__c(Name = 'Default', Client_Secret__c = 'old-secret');
 
         Map<String, Object> payload = new Map<String, Object>{
@@ -102,10 +105,12 @@ private class AdminControllerTest {
         Map<String, Object> loaded = AdminController.getAdminConfiguration();
         System.assertEquals(null, loaded.get('clientSecret'), 'Secrets must never be returned to the UI');
         System.assertEquals(false, loaded.containsKey('hasDbPassword'), 'Database passwords are not kept in Salesforce');
+        }
     }
 
     @isTest
     static void controllerMethods_returnOptionsAndConfiguration() {
+        System.runAs(TestUsers.admin()) {
         Archive_Configuration__c config = new Archive_Configuration__c(
             Name = 'ControllerAccount', Object_Name__c = 'Account',
             Archive_Frequency__c = 'Daily', Is_Parent__c = true,
@@ -126,10 +131,12 @@ private class AdminControllerTest {
         System.assert(fields.size() > 0);
         System.assert(adminConfig != null);
         System.assert(company != null);
+        }
     }
 
     @isTest
     static void updateAndDeleteArchiveConfiguration_work() {
+        System.runAs(TestUsers.admin()) {
         Archive_Configuration__c config = new Archive_Configuration__c(
             Name = 'UpdateAccount_Parent', Object_Name__c = 'Account',
             Archive_Frequency__c = 'Weekly', Is_Parent__c = true,
@@ -154,10 +161,12 @@ private class AdminControllerTest {
 
         System.assertEquals(true, updated);
         System.assertEquals(true, deleted);
+        }
     }
 
     @isTest
     static void registerOrgAndRenewSubscription_returnSuccess() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default'
         );
@@ -173,10 +182,12 @@ private class AdminControllerTest {
         Test.stopTest();
 
         System.assertEquals('success', registered.get('status'));
+        }
     }
 
     @isTest
     static void renewSubscription_returnsSuccessAndStoresExpiry() {
+        System.runAs(TestUsers.admin()) {
         insert new Admin_Config__c(Name = 'Default');
         Test.setMock(HttpCalloutMock.class, new RegistrationMock());
 
@@ -189,6 +200,7 @@ private class AdminControllerTest {
         Admin_Config__c cfg = Admin_Config__c.getInstance('Default');
         System.assertEquals('product-key', cfg.Product_Key__c);
         System.assertEquals('2027-01-01', cfg.Subscription_Expiry__c);
+        }
     }
 
     private class RegistrationMock implements HttpCalloutMock {

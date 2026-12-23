@@ -1,6 +1,7 @@
 @isTest
 private class ArchiveConfigTriggerTest {
     @isTest static void testChildConfigsCreatedForParent() {
+        System.runAs(TestUsers.admin()) {
         // Choose a known object that typically has child relationships
         String parentObjectName = 'Account';
 
@@ -26,9 +27,11 @@ private class ArchiveConfigTriggerTest {
         ];
 
         System.assert(createdChildren.size() > 0, 'Expected child configuration records to be created for ' + parentObjectName);
+        }
     }
 
     @isTest static void testBulkParentInsertionCreatesChildren() {
+        System.runAs(TestUsers.admin()) {
         String objA = 'Account';
         String objB = 'Contact';
 
@@ -58,5 +61,6 @@ private class ArchiveConfigTriggerTest {
 
         Integer countChildren = [SELECT COUNT() FROM Archive_Configuration__c WHERE Is_Parent__c = false AND Parent_Object__c IN :new List<String>{objA, objB}];
         System.assert(countChildren > 0, 'Expected child configs to be created for bulk parents');
+        }
     }
 }

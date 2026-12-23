@@ -2,6 +2,7 @@
 private class ArchivedDataControllerTest {
     @isTest
     static void testBuildTableModelUsesFieldSetFallbackAndPagination() {
+        System.runAs(TestUsers.admin()) {
         Map<String, Object> payloadBody = new Map<String, Object>{
             'data' => new Map<String, Object>{
                 'records' => new List<Object>{
@@ -28,10 +29,12 @@ private class ArchivedDataControllerTest {
         Map<String, Object> pagination = (Map<String, Object>) model.get('pagination');
         System.assertEquals(1, pagination.get('page'));
         System.assertEquals(false, pagination.get('hasNext'));
+        }
     }
 
     @isTest
     static void testConfigurationAndFieldMethods() {
+        System.runAs(TestUsers.admin()) {
         Archive_Configuration__c config = new Archive_Configuration__c(
             Name = 'GenericTableAccount', Object_Name__c = 'Account',
             Archive_Frequency__c = 'Daily', Is_Parent__c = true,
@@ -52,10 +55,12 @@ private class ArchivedDataControllerTest {
         System.assertNotEquals(null, fieldSet);
         System.assert(configuredFields.size() > 0);
         System.assert(explicitFields.contains('Name'));
+        }
     }
 
     @isTest
     static void testPagedApiDataAndFallbackModel() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
@@ -72,10 +77,12 @@ private class ArchivedDataControllerTest {
 
         System.assertNotEquals(null, model);
         System.assertEquals(true, model.containsKey('rows'));
+        }
     }
 
     @isTest
     static void testPagedApiDataRejectsObjectWithoutConfiguration() {
+        System.runAs(TestUsers.admin()) {
         Boolean rejected = false;
         try {
             ArchivedDataController.getPagedApiData(
@@ -85,6 +92,7 @@ private class ArchivedDataControllerTest {
             rejected = true;
         }
         System.assertEquals(true, rejected, 'Objects without an Archive Configuration must not be read');
+        }
     }
 
     private class GenericTableMock implements HttpCalloutMock {

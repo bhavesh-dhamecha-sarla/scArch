@@ -30,6 +30,7 @@ private class ArchiveServiceTest {
 
     @isTest
     static void buildArchiveJobPayload_excludesOrgDomain() {
+        System.runAs(TestUsers.admin()) {
         Archive_Configuration__c config = new Archive_Configuration__c(
             Object_Name__c = 'Account',
             Archive_Frequency__c = 'Daily',
@@ -44,10 +45,12 @@ private class ArchiveServiceTest {
         System.assertEquals('Account', payload.get('objectName'));
         System.assertEquals('Daily', payload.get('frequency'));
         System.assertEquals(false, payload.containsKey('orgDomain'));
+        }
     }
 
     @isTest
     static void saveQuickSchedule_callsDescribeDrivenApiWithoutNamedCredential() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -74,10 +77,12 @@ private class ArchiveServiceTest {
         Test.stopTest();
 
         System.assertEquals(true, result);
+        }
     }
 
     @isTest
     static void saveQuickSchedule_createsChildConfigRecordsForMasterAndLookupRelations() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -125,10 +130,12 @@ private class ArchiveServiceTest {
         System.assert(childObjectNames.contains('Contact'));
         System.assert(childObjectNames.contains('Opportunity'));
         System.assert(childObjectNames.contains('Case'));
+        }
     }
 
     @isTest
     static void saveQuickSchedule_updatesExistingParentRecordInsteadOfDuplicatingIt() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -172,10 +179,12 @@ private class ArchiveServiceTest {
         System.assertEquals(1, rows.size());
         System.assertEquals('Monthly', rows[0].Archive_Frequency__c);
         System.assertEquals(false, rows[0].Archive_Children__c);
+        }
     }
 
     @isTest
     static void saveQuickSchedule_promotesExistingChildRecordToParentWithoutDuplication() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -222,10 +231,12 @@ private class ArchiveServiceTest {
         System.assertEquals('Active', String.valueOf(parentRows[0].Status__c));
         System.assertEquals('Daily', parentRows[0].Archive_Frequency__c);
         System.assertEquals(null, parentRows[0].Parent_Object__c);
+        }
     }
 
     @isTest
     static void saveQuickSchedule_setsStatusToActiveForParentAndChildRows() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -268,10 +279,12 @@ private class ArchiveServiceTest {
         }
         System.assert(seenObjects.contains('Account'), 'Expected Account to be present among active rows.');
         System.assert(seenObjects.contains('Contact') || seenObjects.contains('Case'), 'Expected at least one related child object to be present among active rows.');
+        }
     }
 
     @isTest
     static void saveAdminConfiguration_triggersLegacyNamedCredentialCallout() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -306,10 +319,12 @@ private class ArchiveServiceTest {
         Test.stopTest();
 
         System.assertEquals(true, saved);
+        }
     }
 
     @isTest
     static void saveAdminConfiguration_persistsClientCredentials() {
+        System.runAs(TestUsers.admin()) {
         String configJson = JSON.serialize(new Map<String, Object>{
             'clientId' => 'client-123',
             'clientSecret' => 'secret-456',
@@ -327,10 +342,12 @@ private class ArchiveServiceTest {
         System.assertEquals(null, loaded.get('clientSecret'), 'Secrets must never be returned to the UI');
         System.assertEquals(true, loaded.get('hasClientSecret'));
         System.assertEquals('Contoso', loaded.get('clientName'));
+        }
     }
 
     @isTest
     static void serviceMethods_buildPayloadsAndMetadata() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
@@ -367,10 +384,12 @@ private class ArchiveServiceTest {
 
         List<SObject> accountRows = ArchiveService.queryArchiveRecords('Account', Date.today().addDays(-30), null);
         System.assert(accountRows != null);
+        }
     }
 
     @isTest
     static void serviceMethods_sendCalloutsAndSerialize() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
@@ -400,10 +419,12 @@ private class ArchiveServiceTest {
         System.assert(serialized.containsKey('Id'));
         String archivePayload = ArchiveService.buildArchivePayload(parent, new List<SObject>{account}, new Map<Id, List<SObject>>());
         System.assert(archivePayload.contains('Account'));
+        }
     }
 
     @isTest
     static void batchAndSchedulerExecuteWithoutFailures() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c setting = new Admin_Config__c(
             Name = 'Default',            Registered_User_Id__c = 'api_user', Registered_Password__c = 'secret'
         );
@@ -426,6 +447,7 @@ private class ArchiveServiceTest {
         Test.stopTest();
 
         System.assertNotEquals(null, batch);
+        }
     }
 
     public class QuickScheduleApiMock implements HttpCalloutMock {
@@ -472,6 +494,7 @@ private class ArchiveServiceTest {
 
     @isTest
     static void saveAdminConfiguration_convertsSelectedFieldListToString() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c defaultConfig = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -512,10 +535,12 @@ private class ArchiveServiceTest {
         List<Object> objectEntries = (List<Object>) loaded.get('objectEntries');
         System.assertNotEquals(null, objectEntries);
         System.assertEquals(1, objectEntries.size());
+        }
     }
 
     @isTest
     static void saveAdminConfiguration_preservesExistingRecordsWhenAddingNewOnly() {
+        System.runAs(TestUsers.admin()) {
         Admin_Config__c defaultConfig = new Admin_Config__c(
             Name = 'Default',
             Registered_User_Id__c = 'api_user',
@@ -567,5 +592,6 @@ private class ArchiveServiceTest {
         List<Object> objectEntries = (List<Object>) loaded.get('objectEntries');
         System.assertNotEquals(null, objectEntries);
         System.assertEquals(2, objectEntries.size());
+        }
     }
 }

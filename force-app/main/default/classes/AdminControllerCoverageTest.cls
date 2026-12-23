@@ -25,6 +25,7 @@ private class AdminControllerCoverageTest {
 
     @IsTest
     static void submitObjectDetailArchiveJobs_sendsOneJobPerParent() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         insert new Archive_Configuration__c(
             Name = 'Account_row1_Parent',
@@ -41,10 +42,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assert(mock.jobCalls >= 1, 'An archive job should be sent for the parent configuration');
+        }
     }
 
     @IsTest
     static void submitObjectDetailArchiveJobs_ignoresMissingInput() {
+        System.runAs(TestUsers.admin()) {
         ServerMock mock = new ServerMock(200);
         Test.setMock(HttpCalloutMock.class, mock);
 
@@ -54,10 +57,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(0, mock.totalCalls, 'No callout should be made without a credential or configurations');
+        }
     }
 
     @IsTest
     static void submitQuickScheduleArchiveJobs_sendsDescribeDrivenJob() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         ServerMock mock = new ServerMock(200);
         Test.setMock(HttpCalloutMock.class, mock);
@@ -82,10 +87,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(1, mock.jobCalls, 'Exactly one job should be sent (the second entry is incomplete)');
+        }
     }
 
     @IsTest
     static void submitQuickScheduleArchiveJobs_requiresDates() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Test.setMock(HttpCalloutMock.class, new ServerMock(200));
         List<Object> entries = new List<Object>{
@@ -102,10 +109,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed, 'A missing first archive date must be rejected');
+        }
     }
 
     @IsTest
     static void submitQuickScheduleArchiveJobs_reportsServerError() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Test.setMock(HttpCalloutMock.class, new ServerMock(500));
         List<Object> entries = new List<Object>{
@@ -127,12 +136,14 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed, 'A server error must be reported');
+        }
     }
 
     // ---------- Helpers ----------
 
     @IsTest
     static void normalizeFieldSelectionValue_handlesAllInputTypes() {
+        System.runAs(TestUsers.admin()) {
         System.assertEquals(null, AdminController.normalizeFieldSelectionValue(null));
         System.assertEquals('Name,Phone', AdminController.normalizeFieldSelectionValue(' Name, Phone ,Name, '));
         System.assertEquals('Name,Phone', AdminController.normalizeFieldSelectionValue(new List<Object>{ 'Name', null, ' Phone', 'Name' }));
@@ -146,27 +157,33 @@ private class AdminControllerCoverageTest {
         String longValue = AdminController.normalizeFieldSelectionValue(many);
         System.assert(longValue.length() <= 255, 'Value must fit the 255-character field');
         System.assert(!longValue.endsWith(','), 'Value must not end with a comma');
+        }
     }
 
     @IsTest
     static void normalizeArchiveFrequency_mapsValues() {
+        System.runAs(TestUsers.admin()) {
         System.assertEquals(null, AdminController.normalizeArchiveFrequency(' '));
         System.assertEquals('Weekly', AdminController.normalizeArchiveFrequency(' Weekly '));
         System.assertEquals('Daily', AdminController.normalizeArchiveFrequency('Manual'));
         System.assertEquals('Fortnightly', AdminController.normalizeArchiveFrequency('Fortnightly'));
+        }
     }
 
     @IsTest
     static void isSystemField_recognisesSystemFields() {
+        System.runAs(TestUsers.admin()) {
         System.assertEquals(true, AdminController.isSystemField(null));
         System.assertEquals(true, AdminController.isSystemField('Id'));
         System.assertEquals(true, AdminController.isSystemField('LastViewedDate'));
         System.assertEquals(true, AdminController.isSystemField('CreatedById'));
         System.assertEquals(false, AdminController.isSystemField('Name'));
+        }
     }
 
     @IsTest
     static void rowKeyHelpers_buildAndExtractKeys() {
+        System.runAs(TestUsers.admin()) {
         System.assertEquals('abc', AdminController.getRowKey('abc', 'Account'));
         System.assert(AdminController.getRowKey(null, 'Account').startsWith('Account_'));
         System.assert(String.isNotBlank(AdminController.getRowKey('', null)));
@@ -176,10 +193,12 @@ private class AdminControllerCoverageTest {
         System.assertEquals('row1', AdminController.extractRowKeyFromName('Account_row1_Parent'));
         System.assertEquals('row2', AdminController.extractRowKeyFromName('Contact_row2'));
         System.assertEquals(null, AdminController.extractRowKeyFromName('Parent_Child'));
+        }
     }
 
     @IsTest
     static void buildObjectEntry_includesRelatedLists() {
+        System.runAs(TestUsers.admin()) {
         Archive_Configuration__c config = new Archive_Configuration__c(
             Name = 'Account_row9_Parent',
             Object_Name__c = 'Account',
@@ -200,10 +219,12 @@ private class AdminControllerCoverageTest {
         System.assertEquals(2, ((List<String>) entry.get('masterRelatedObjects')).size());
         System.assertEquals(1, ((List<String>) entry.get('lookupRelatedObjects')).size());
         System.assertEquals(1, ((List<String>) entry.get('selectedRelatedObjects')).size());
+        }
     }
 
     @IsTest
     static void dateParsers_acceptAllInputTypes() {
+        System.runAs(TestUsers.admin()) {
         Date fallback = Date.newInstance(2000, 1, 1);
         Date d = Date.newInstance(2025, 3, 15);
         Datetime dt = Datetime.newInstance(2025, 3, 15, 10, 30, 0);
@@ -224,6 +245,7 @@ private class AdminControllerCoverageTest {
         System.assert(isSameDay(AdminController.parseLastArchiveDateValue('2025-03-15', dtFallback), d), 'Date text should keep its day');
         System.assertEquals(dtFallback, AdminController.parseLastArchiveDateValue('not a date', dtFallback));
         System.assertEquals(dtFallback, AdminController.parseLastArchiveDateValue(42, dtFallback));
+        }
     }
 
     private static Boolean isSameDay(Datetime value, Date expected) {
@@ -234,6 +256,7 @@ private class AdminControllerCoverageTest {
 
     @IsTest
     static void describeHelpers_handleValidAndInvalidObjects() {
+        System.runAs(TestUsers.admin()) {
         System.assertEquals(0, AdminController.getRelatedObjects('').size());
         System.assertEquals(0, AdminController.getRelatedObjects('Not_An_Object__c').size());
         System.assertNotEquals(null, AdminController.getRelatedObjects('Account'));
@@ -241,19 +264,23 @@ private class AdminControllerCoverageTest {
         System.assertEquals(0, AdminController.getRelatedLookupObjects(null).size());
         System.assertEquals(0, AdminController.getRelatedLookupObjects('Not_An_Object__c').size());
         System.assertNotEquals(null, AdminController.getRelatedLookupObjects('Account'));
+        }
     }
 
     @IsTest
     static void getCompanyInformation_returnsOrgAndUser() {
+        System.runAs(TestUsers.admin()) {
         Map<String, Object> info = AdminController.getCompanyInformation();
         System.assertEquals(UserInfo.getOrganizationId(), String.valueOf(info.get('orgId')));
         System.assert(info.containsKey('email'));
+        }
     }
 
     // ---------- Registration / instance / renewal error paths ----------
 
     @IsTest
     static void registerOrg_reportsServerError() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Test.setMock(HttpCalloutMock.class, new ServerMock(500));
 
@@ -267,10 +294,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed);
+        }
     }
 
     @IsTest
     static void registerOrg_reportsRejectedRegistration() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         ServerMock mock = new ServerMock(200);
         mock.body = '{"code":"1","message":"Org already registered"}';
@@ -286,10 +315,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed);
+        }
     }
 
     @IsTest
     static void registerInstance_requiresClientCredentials() {
+        System.runAs(TestUsers.admin()) {
         insert new Admin_Config__c(Name = 'Default');
 
         Boolean failed = false;
@@ -299,10 +330,12 @@ private class AdminControllerCoverageTest {
             failed = true;
         }
         System.assertEquals(true, failed, 'Client ID and secret are required');
+        }
     }
 
     @IsTest
     static void registerInstance_reportsServerError() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Test.setMock(HttpCalloutMock.class, new ServerMock(500));
 
@@ -316,10 +349,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed);
+        }
     }
 
     @IsTest
     static void registerInstance_reportsRejectedInstance() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         ServerMock mock = new ServerMock(200);
         mock.body = '{"code":"1","message":"Invalid client"}';
@@ -335,10 +370,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed);
+        }
     }
 
     @IsTest
     static void renewSubscription_rejectsBadInput() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Boolean blankRejected = false;
         try {
@@ -347,10 +384,12 @@ private class AdminControllerCoverageTest {
             blankRejected = true;
         }
         System.assertEquals(true, blankRejected, 'A blank product key must be rejected');
+        }
     }
 
     @IsTest
     static void renewSubscription_reportsServerError() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Test.setMock(HttpCalloutMock.class, new ServerMock(500));
 
@@ -364,10 +403,12 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed);
+        }
     }
 
     @IsTest
     static void renewSubscription_reportsInvalidKey() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         ServerMock mock = new ServerMock(200);
         mock.body = '{"code":"1","message":"Invalid or expired Product Key."}';
@@ -383,12 +424,14 @@ private class AdminControllerCoverageTest {
         Test.stopTest();
 
         System.assertEquals(true, failed);
+        }
     }
 
     // ---------- ArchiveService helpers used by the paths above ----------
 
     @IsTest
     static void archiveService_sendHelpersAndChildQueries() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         Account acct = new Account(Name = 'Archive Test');
         insert acct;
@@ -409,6 +452,7 @@ private class AdminControllerCoverageTest {
         );
         System.assertEquals(1, children.size());
         System.assertNotEquals(null, ArchiveService.getChildRelationshipMetadata('Account', new List<String>{ 'Contact' }));
+        }
     }
 
     // ---------- Registration: where archived data is stored ----------
@@ -427,6 +471,7 @@ private class AdminControllerCoverageTest {
 
     @IsTest
     static void registerOrg_customerDatabase_sendsArchiveStorage() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         RegistrationCaptureMock mock = new RegistrationCaptureMock();
         Test.setMock(HttpCalloutMock.class, mock);
@@ -456,10 +501,12 @@ private class AdminControllerCoverageTest {
         System.assertEquals('customer_archive', cfg.DB_Name__c);
         System.assertEquals('scarch_writer', cfg.DB_User__c);
         System.assert(!JSON.serialize(cfg).contains('S3cret!'), 'The database password must not be stored in Salesforce');
+        }
     }
 
     @IsTest
     static void registerOrg_scArchDatabase_sendsNoArchiveStorage() {
+        System.runAs(TestUsers.admin()) {
         insertSettings();
         RegistrationCaptureMock mock = new RegistrationCaptureMock();
         Test.setMock(HttpCalloutMock.class, mock);
@@ -473,10 +520,12 @@ private class AdminControllerCoverageTest {
         System.assertEquals(false, sent.get('dataHosted'));
         System.assertEquals(false, sent.containsKey('archiveStorage'));
         System.assertEquals('callout:Server_API/init/scArchRegistration', mock.registrationEndpoint, 'scArch-hosted registration goes to /api/v1');
+        }
     }
 
     @IsTest
     static void buildArchiveStorage_rejectsInvalidInput() {
+        System.runAs(TestUsers.admin()) {
         Map<String, Object> valid = (Map<String, Object>) JSON.deserializeUntyped(customerStorageJson());
         List<String> badInputs = new List<String>{
             null,
@@ -512,6 +561,7 @@ private class AdminControllerCoverageTest {
             missingRejected = true;
         }
         System.assertEquals(true, missingRejected, 'Own-database registration requires database details');
+        }
     }
 
     private class RegistrationCaptureMock implements HttpCalloutMock {
