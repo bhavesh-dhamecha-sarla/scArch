@@ -15,7 +15,7 @@
     <description>View archived data in scArch components.</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
-        <externalCredentialPrincipal>sc_Arch__Server-Principal</externalCredentialPrincipal>
+        <externalCredentialPrincipal>Sc_Arch__Server-Principal</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <fieldPermissions>
         <editable>false</editable>
