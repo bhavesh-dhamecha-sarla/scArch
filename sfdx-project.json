@@ -1,12 +1,12 @@
 {
   "packageDirectories": [
     {
+      "path": "force-app",
+      "default": true,
+      "package": "scArch",
       "versionName": "ver 0.1",
       "versionNumber": "0.1.0.NEXT",
-      "path": "force-app",
-      "default": false,
-      "package": "scArch",
-      "versionDescription": ""
+      "definitionFile": "config/project-scratch-def.json"
     },
     {
       "path": "sample-data",
