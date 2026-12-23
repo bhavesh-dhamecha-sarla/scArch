@@ -19,6 +19,7 @@
   "sourceApiVersion": "66.0",
   "defaultLwcLanguage": "javascript",
   "packageAliases": {
-    "scArch": "0Hohk0000000mJBCAY"
+    "scArch": "0Hohk0000000mJBCAY",
+    "scArch@0.1.0-1": "04thk0000034jCvAAI"
   }
 }
