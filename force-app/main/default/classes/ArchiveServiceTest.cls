@@ -29,23 +29,68 @@ private class ArchiveServiceTest {
     }
 
     @isTest
-    static void buildArchiveJobPayload_excludesOrgDomain() {
+    static void buildArchiveJobPayloadFromConfig_matchesQuickScheduleFormat() {
         System.runAs(TestUsers.admin()) {
         Archive_Configuration__c config = new Archive_Configuration__c(
             Object_Name__c = 'Account',
-            Archive_Frequency__c = 'Daily',
-            Archive_Children__c = false
+            Archive_Frequency__c = 'Monthly',
+            Archive_Children__c = true,
+            First_Archive_Date__c = Date.newInstance(2026, 12, 1),
+            Last_Archive_Date__c = Datetime.newInstance(2027, 1, 1, 12, 0, 0),
+            Master_Related_Objects__c = 'Contact, Opportunity',
+            Lookup_Related_Objects__c = 'Case'
         );
 
         Test.startTest();
-        String payloadJson = ArchiveService.buildArchiveJobPayload(config, new List<String>{ 'Contact' });
+        String payloadJson = ArchiveService.buildArchiveJobPayloadFromConfig(config, 'sf-config-');
         Test.stopTest();
 
         Map<String, Object> payload = (Map<String, Object>) JSON.deserializeUntyped(payloadJson);
+        Set<String> expectedKeys = new Set<String>{
+            'orgId', 'environment', 'objectName', 'startDate', 'endDate', 'frequency',
+            'correlationId', 'archiveChildren', 'masterRelatedObjects', 'lookupRelatedObjects'
+        };
+        System.assertEquals(expectedKeys, payload.keySet(), 'Must send exactly the Quick Schedule keys');
         System.assertEquals('Account', payload.get('objectName'));
-        System.assertEquals('Daily', payload.get('frequency'));
-        System.assertEquals(false, payload.containsKey('orgDomain'));
+        System.assertEquals('Monthly', payload.get('frequency'));
+        System.assertEquals('2026-12-01', payload.get('startDate'));
+        System.assertEquals('2027-01-01', payload.get('endDate'));
+        System.assertEquals(true, payload.get('archiveChildren'));
+        System.assertEquals(2, ((List<Object>) payload.get('masterRelatedObjects')).size());
+        System.assertEquals('Opportunity', ((List<Object>) payload.get('masterRelatedObjects'))[1]);
+        System.assertEquals(1, ((List<Object>) payload.get('lookupRelatedObjects')).size());
+        System.assert(((String) payload.get('correlationId')).startsWith('sf-config-Account-'));
         }
+    }
+
+    @isTest
+    static void isJobAccepted_readsServerCode() {
+        HttpResponse accepted = new HttpResponse();
+        accepted.setStatusCode(200);
+        accepted.setBody('{"code":"0","message":"success"}');
+
+        HttpResponse rejected = new HttpResponse();
+        rejected.setStatusCode(200);
+        rejected.setBody('{"code":"JOB-13003","message":"Missing: masterRelatedObjects"}');
+
+        HttpResponse serverError = new HttpResponse();
+        serverError.setStatusCode(500);
+        serverError.setBody('not json');
+
+        HttpResponse noCode = new HttpResponse();
+        noCode.setStatusCode(201);
+        noCode.setBody('[]');
+
+        System.assertEquals(true, ArchiveService.isJobAccepted(accepted));
+        System.assertEquals(false, ArchiveService.isJobAccepted(rejected), 'HTTP 200 with an error code is a rejection');
+        System.assertEquals(false, ArchiveService.isJobAccepted(serverError));
+        System.assertEquals(false, ArchiveService.isJobAccepted(null));
+        System.assertEquals(true, ArchiveService.isJobAccepted(noCode));
+        System.assertEquals('HTTP 200, code JOB-13003: Missing: masterRelatedObjects', ArchiveService.getServerMessage(rejected));
+        System.assertEquals('HTTP 500', ArchiveService.getServerMessage(serverError));
+        System.assert(ArchiveService.getServerMessage(null).contains('No response'));
+        System.assertEquals(0, ArchiveService.splitObjectList(null).size());
+        System.assertEquals(new List<String>{ 'A', 'B' }, ArchiveService.splitObjectList('A, ,B'));
     }
 
     @isTest
@@ -369,7 +414,7 @@ private class ArchiveServiceTest {
             Object_Name__c = 'Account', Archive_Frequency__c = 'Daily',
             Archive_Children__c = true, Field_Set_Name__c = 'Name'
         );
-        String payload = ArchiveService.buildArchiveJobPayload(parent, new List<String>{'Contact'});
+        String payload = ArchiveService.buildArchiveJobPayloadFromConfig(parent, 'sf-test-');
         System.assert(payload.contains('Account'));
 
         List<Map<String, String>> fields = ArchiveService.getRequestFieldMetadata('Account', 'Name');
@@ -399,14 +444,12 @@ private class ArchiveServiceTest {
 
         Test.startTest();
         HttpResponse describeResponse = ArchiveService.sendDescribeDrivenArchiveJob(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{"objectName":"Account"}');
-        HttpResponse archiveResponse = ArchiveService.sendArchiveJobRequest(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{"objectName":"Account"}');
         HttpResponse updateResponse = ArchiveService.sendArchiveJobUpdateRequest(ArchiveService.DEFAULT_NAMED_CREDENTIAL, 'job-1', '{"status":"done"}');
         HttpResponse payloadResponse = ArchiveService.sendArchivePayload(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{"records":[]}');
         String token = ArchiveService.getOdooAccessToken(ArchiveService.DEFAULT_NAMED_CREDENTIAL, 'api_user', 'secret');
         Test.stopTest();
 
         System.assertEquals(200, describeResponse.getStatusCode());
-        System.assertEquals(200, archiveResponse.getStatusCode());
         System.assertEquals(200, updateResponse.getStatusCode());
         System.assertEquals(200, payloadResponse.getStatusCode());
         System.assertEquals('legacy_token_123', token);
@@ -434,7 +477,9 @@ private class ArchiveServiceTest {
         Archive_Configuration__c parent = new Archive_Configuration__c(
             Name = 'BatchAccount_Parent', Object_Name__c = 'Account',
             Archive_Frequency__c = 'Daily', Is_Parent__c = true,
-            Archive_Children__c = false
+            Archive_Children__c = false,
+            First_Archive_Date__c = Date.today().addDays(-30),
+            Last_Archive_Date__c = System.now()
         );
         insert parent;
 

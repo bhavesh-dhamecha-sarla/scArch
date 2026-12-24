@@ -32,7 +32,8 @@ private class AdminControllerCoverageTest {
             Object_Name__c = 'Account',
             Is_Parent__c = true,
             Archive_Frequency__c = 'Daily',
-            First_Archive_Date__c = Date.today().addDays(-30)
+            First_Archive_Date__c = Date.today().addDays(-30),
+            Last_Archive_Date__c = System.now()
         );
         ServerMock mock = new ServerMock(200);
         Test.setMock(HttpCalloutMock.class, mock);

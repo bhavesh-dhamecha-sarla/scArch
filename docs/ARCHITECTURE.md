@@ -105,8 +105,9 @@ Registration with the customer's own database is sent to `callout:Server_API_v2/
 
 ### Edit a schedule
 Scheduled Jobs → Edit → `AdminController.updateArchiveConfiguration` saves the parent and child
-configurations, then re-sends the parent's job with the same create-job request
-(`POST callout:Server_API/archive/scArchCreateArchiveJob`, via `triggerArchiveJobsFuture`).
+configurations, then re-sends the parent's job with exactly the same request as Quick Schedule
+(`POST callout:Server_API/archive/scArchCreateArchiveJob`, via `triggerArchiveJobsFuture`),
+built from the saved object, frequency, dates, archive-children flag and related objects.
 FastAPI/Odoo match the existing job by object name. Editing a child configuration re-sends its
 parent's job.
 
@@ -128,13 +129,22 @@ parent's job.
 | PUT | `/archive/jobs/<id>` | Update an existing job |
 | POST | `/archive/read/scArchQuery` | Paged read of archived records |
 
-Archive job payload keys: `orgId`, `environment` (production/sandbox),
-`objectName`, `fields`, `dateField`, `startDate`, `endDate`, `firstArchiveDate`,
-`previousArchiveDate`, `archiveRunAt`, `frequency`, `archiveChildren`,
-`childObjects`, `childRelationships`, `masterRelatedObjects`,
-`lookupRelatedObjects`, `hasDocuments`, `externalStorageEnabled`,
-`correlationId` (plus `records` on the legacy push path).
-`Id` and `CreatedDate` are always included in `fields`.
+Create-job request (`/archive/scArchCreateArchiveJob`). Quick Schedule, Object Details,
+Edit and the scheduled batch all send this one format, built by
+`ArchiveService.buildDescribeDrivenArchiveJobPayload` (from a saved configuration via
+`buildArchiveJobPayloadFromConfig`):
+
+```json
+{"orgId":"00D...","environment":"sandbox","objectName":"Account",
+ "startDate":"2026-12-01","endDate":"2027-01-01","frequency":"Weekly",
+ "correlationId":"sf-quick-Account-...","archiveChildren":false,
+ "masterRelatedObjects":[],"lookupRelatedObjects":[]}
+```
+
+The server resolves fields and child relationships itself from the object name.
+It answers HTTP 200 even when it rejects a request; `ArchiveService.isJobAccepted`
+treats a job as accepted only when `code` is `"0"`, and rejections are logged at ERROR
+with the server's code and message (Quick Schedule also shows the reason to the admin).
 
 All requests send `Authorization: Bearer <token>` (except the token call) and
 `X-Principal: scArch_Principal`.

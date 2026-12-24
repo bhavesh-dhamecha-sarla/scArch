@@ -45,29 +45,27 @@ public with sharing class AdminController {
             return;
         }
 
-        List<Archive_Configuration__c> parentConfigs = [
-            SELECT Id, Name, Object_Name__c, Archive_Frequency__c, Archive_Children__c, First_Archive_Date__c, Last_Archive_Date__c, Field_Set_Name__c
+        // Same request as Quick Schedule, built from the saved parent configuration.
+        for (Archive_Configuration__c parentConfig : [
+            SELECT Id, Name, Object_Name__c, Archive_Frequency__c, Archive_Children__c,
+                   First_Archive_Date__c, Last_Archive_Date__c,
+                   Master_Related_Objects__c, Lookup_Related_Objects__c
             FROM Archive_Configuration__c
             WHERE Name IN :parentConfigNames WITH USER_MODE
-        ];
-
-        for (Archive_Configuration__c parentConfig : parentConfigs) {
-            List<Archive_Configuration__c> childConfigs = [
-                SELECT Object_Name__c
-                FROM Archive_Configuration__c
-                WHERE Parent_Object__c = :parentConfig.Object_Name__c
-                AND Is_Parent__c = false WITH USER_MODE
-            ];
-
-            List<String> childObjectNames = new List<String>();
-            for (Archive_Configuration__c childConfig : childConfigs) {
-                if (!String.isBlank(childConfig.Object_Name__c)) {
-                    childObjectNames.add(childConfig.Object_Name__c);
-                }
+        ]) {
+            if (String.isBlank(parentConfig.Object_Name__c) || String.isBlank(parentConfig.Archive_Frequency__c)
+                || parentConfig.First_Archive_Date__c == null || parentConfig.Last_Archive_Date__c == null) {
+                System.debug(LoggingLevel.ERROR, 'scArch archive job not sent for ' + parentConfig.Name
+                    + ': object, frequency, first and last archive date are required.');
+                continue;
             }
 
-            String payload = ArchiveService.buildArchiveJobPayload(parentConfig, childObjectNames);
-            ArchiveService.sendArchiveJobRequest(namedCredentialName, payload);
+            String payload = ArchiveService.buildArchiveJobPayloadFromConfig(parentConfig, 'sf-config-');
+            HttpResponse response = ArchiveService.sendDescribeDrivenArchiveJob(namedCredentialName, payload);
+            if (!ArchiveService.isJobAccepted(response)) {
+                System.debug(LoggingLevel.ERROR, 'scArch archive job rejected for ' + parentConfig.Object_Name__c
+                    + ' (' + ArchiveService.getServerMessage(response) + ')');
+            }
         }
     }
 
@@ -132,8 +130,10 @@ public with sharing class AdminController {
             );
 
             HttpResponse response = ArchiveService.sendDescribeDrivenArchiveJob(namedCredentialName, payload);
-            if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
-                throw new AuraHandledException('Quick schedule request failed for ' + objectName + ' (HTTP ' + response.getStatusCode() + ').');
+            if (!ArchiveService.isJobAccepted(response)) {
+                String reason = ArchiveService.getServerMessage(response);
+                System.debug(LoggingLevel.ERROR, 'scArch quick schedule rejected for ' + objectName + ' (' + reason + ')');
+                throw new AuraHandledException('Quick schedule request failed for ' + objectName + ' (' + reason + ').');
             }
         }
     }

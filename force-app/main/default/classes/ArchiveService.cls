@@ -92,23 +92,70 @@ public with sharing class ArchiveService {
         return JSON.serialize(payload);
     }
 
-    public static String buildArchiveJobPayload(Archive_Configuration__c parentConfig, List<String> childObjectNames) {
-        Map<String, Object> payload = new Map<String, Object>();
-        payload.put('orgId', UserInfo.getOrganizationId());
-        payload.put('environment', isSandboxOrganization() ? 'sandbox' : 'production');
-        payload.put('objectName', parentConfig.Object_Name__c);
-        payload.put('frequency', parentConfig.Archive_Frequency__c);
-        payload.put('dateField', 'CreatedDate');
-        payload.put('startDate', parentConfig.First_Archive_Date__c);
-        payload.put('endDate', parentConfig.Last_Archive_Date__c != null ? parentConfig.Last_Archive_Date__c.date() : Date.today());
-        payload.put('archiveChildren', parentConfig.Archive_Children__c);
-        payload.put('childObjects', childObjectNames);
-        payload.put('childRelationships', getChildRelationshipMetadata(parentConfig.Object_Name__c, childObjectNames));
-        payload.put('fields', ensureRequiredRequestFields(parentConfig.Object_Name__c, getRequestFieldMetadata(parentConfig.Object_Name__c, parentConfig.Field_Set_Name__c)));
-        payload.put('correlationId', String.valueOf(Crypto.getRandomLong()));
-        payload.put('externalStorageEnabled', false);
+    /**
+     * Builds the create-job request for a saved configuration in exactly the
+     * same format Quick Schedule sends (the server resolves fields and children).
+     */
+    public static String buildArchiveJobPayloadFromConfig(Archive_Configuration__c parentConfig, String correlationPrefix) {
+        return buildDescribeDrivenArchiveJobPayload(
+            UserInfo.getOrganizationId(),
+            isSandboxOrganization() ? 'sandbox' : 'production',
+            parentConfig.Object_Name__c,
+            parentConfig.First_Archive_Date__c,
+            parentConfig.Last_Archive_Date__c != null ? parentConfig.Last_Archive_Date__c.date() : null,
+            parentConfig.Archive_Frequency__c,
+            correlationPrefix + parentConfig.Object_Name__c + '-' + String.valueOf(Crypto.getRandomLong()),
+            parentConfig.Archive_Children__c == true,
+            splitObjectList(parentConfig.Master_Related_Objects__c),
+            splitObjectList(parentConfig.Lookup_Related_Objects__c)
+        );
+    }
 
-        return JSON.serialize(payload);
+    @TestVisible
+    private static List<String> splitObjectList(String value) {
+        List<String> names = new List<String>();
+        if (String.isBlank(value)) {
+            return names;
+        }
+        for (String part : value.split(',')) {
+            if (String.isNotBlank(part)) {
+                names.add(part.trim());
+            }
+        }
+        return names;
+    }
+
+    /**
+     * The server answers HTTP 200 even when it rejects a job, with the reason in
+     * "code"/"message". A job is accepted only when HTTP is 2xx and code is "0" (or absent).
+     */
+    public static Boolean isJobAccepted(HttpResponse response) {
+        if (response == null || response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
+            return false;
+        }
+        Map<String, Object> body = parseResponseBody(response);
+        return body == null || !body.containsKey('code') || String.valueOf(body.get('code')) == '0';
+    }
+
+    public static String getServerMessage(HttpResponse response) {
+        if (response == null) {
+            return 'No response from the scArch server.';
+        }
+        Map<String, Object> body = parseResponseBody(response);
+        String code = body != null && body.containsKey('code') ? String.valueOf(body.get('code')) : null;
+        String message = body != null && body.containsKey('message') ? String.valueOf(body.get('message')) : null;
+        return 'HTTP ' + response.getStatusCode()
+            + (String.isNotBlank(code) ? ', code ' + code : '')
+            + (String.isNotBlank(message) ? ': ' + message : '');
+    }
+
+    private static Map<String, Object> parseResponseBody(HttpResponse response) {
+        try {
+            Object parsed = JSON.deserializeUntyped(response.getBody());
+            return parsed instanceof Map<String, Object> ? (Map<String, Object>) parsed : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static List<Map<String, String>> ensureRequiredRequestFields(String objectName, List<Map<String, String>> fieldMetadata) {
@@ -187,35 +234,6 @@ public with sharing class ArchiveService {
         HttpResponse response = send(http, request);
 
         System.debug('ScArch describe-driven archive response status: ' + response.getStatusCode());
-
-        return response;
-    }
-
-    public static HttpResponse sendArchiveJobRequest(String namedCredentialName, String payloadJson) {
-        if (String.isBlank(namedCredentialName)) {
-            throw new IllegalArgumentException('Named credential name is required for archive job request.');
-        }
-
-        Admin_Config__c mainSetting = Admin_Config__c.getInstance('Default');
-        if (mainSetting == null || String.isBlank(mainSetting.Registered_User_Id__c) || String.isBlank(mainSetting.Registered_Password__c)) {
-            throw new IllegalArgumentException('Registration credentials are required before sending an archive job.');
-        }
-
-        String accessToken = getOdooAccessToken(namedCredentialName, mainSetting.Registered_User_Id__c, mainSetting.Registered_Password__c);
-
-        HttpRequest request = new HttpRequest();
-        request.setEndpoint('callout:' + namedCredentialName + '/archive/scArchCreateArchiveJob');
-        request.setMethod('POST');
-        request.setHeader('Content-Type', 'application/json');
-        request.setHeader('Authorization', 'Bearer ' + accessToken);
-        request.setHeader('X-Principal', 'scArch_Principal');
-        request.setBody(payloadJson);
-
-
-        Http http = new Http();
-        HttpResponse response = send(http, request);
-
-        System.debug('ScArch archive response status: ' + response.getStatusCode());
 
         return response;
     }
