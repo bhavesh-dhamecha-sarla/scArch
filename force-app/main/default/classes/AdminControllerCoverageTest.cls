@@ -479,6 +479,24 @@ private class AdminControllerCoverageTest {
         }
     }
 
+    @IsTest
+    static void calloutLogging_masksSecrets() {
+        String request = '{"userId":"api_user","password":"S3cret!","archiveStorage":{"username":"w","password":"db-pass"},'
+            + '"runtimeKey":"consumer-key","runtimeToken":"consumer-secret"}';
+        String masked = ArchiveService.maskSecrets(request);
+        System.assert(!masked.contains('S3cret!'), masked);
+        System.assert(!masked.contains('db-pass'), masked);
+        System.assert(!masked.contains('consumer-secret'), masked);
+        System.assert(masked.contains('"api_user"'), 'Non-secret values stay readable');
+        System.assert(masked.contains('"password":"***"'), masked);
+
+        String response = '{"code":"0","data":{"access_token":"abc.def","credentials":{"userId":"u","password":"p1"}}}';
+        String maskedResponse = ArchiveService.maskSecrets(response);
+        System.assert(!maskedResponse.contains('abc.def'), maskedResponse);
+        System.assert(!maskedResponse.contains('"p1"'), maskedResponse);
+        System.assertEquals(null, ArchiveService.maskSecrets(null));
+    }
+
     // ---------- Registration: where archived data is stored ----------
 
     private static String customerStorageJson() {

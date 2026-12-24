@@ -19,6 +19,47 @@ public with sharing class ArchiveService {
         return DEFAULT_NAMED_CREDENTIAL;
     }
 
+    // ---------- Callout logging (temporary, while the server integration stabilises) ----------
+    // Set to false before AppExchange security review, or remove the System.debug calls.
+    @TestVisible
+    private static Boolean logCallouts = true;
+
+    private static final Pattern SECRET_VALUES = Pattern.compile(
+        '(?i)("(?:password|access_token|refresh_token|token|runtimeToken|clientSecret|client_secret|secret)"\\s*:\\s*)"[^"]*"'
+    );
+
+    // Hide secret values in a JSON body before it is written to a debug log.
+    @TestVisible
+    private static String maskSecrets(String body) {
+        if (String.isBlank(body)) {
+            return body;
+        }
+        return SECRET_VALUES.matcher(body).replaceAll('$1"***"');
+    }
+
+    // Send a request and log it and its response (secrets masked). Every scArch server call goes
+    // through here so requests can be verified in debug logs.
+    public static HttpResponse send(Http http, HttpRequest request) {
+        if (logCallouts) {
+            System.debug(LoggingLevel.INFO, 'scArch callout request: ' + request.getMethod() + ' ' + request.getEndpoint()
+                + (String.isBlank(request.getHeader('Authorization')) ? '' : ' (Authorization: Bearer ***)')
+                + '\nBody: ' + maskSecrets(request.getBody()));
+        }
+        try {
+            HttpResponse response = http.send(request);
+            if (logCallouts) {
+                System.debug(LoggingLevel.INFO, 'scArch callout response: ' + response.getStatusCode() + ' ' + response.getStatus()
+                    + ' for ' + request.getEndpoint() + '\nBody: ' + maskSecrets(response.getBody()));
+            }
+            return response;
+        } catch (Exception e) {
+            if (logCallouts) {
+                System.debug(LoggingLevel.ERROR, 'scArch callout failed for ' + request.getEndpoint() + ': ' + e.getMessage());
+            }
+            throw e;
+        }
+    }
+
     public static Boolean isSandboxOrganization() {
         Organization org = [SELECT IsSandbox FROM Organization LIMIT 1];
         return org.IsSandbox;
@@ -143,7 +184,7 @@ public with sharing class ArchiveService {
         request.setBody(payloadJson);
 
         Http http = new Http();
-        HttpResponse response = http.send(request);
+        HttpResponse response = send(http, request);
 
         System.debug('ScArch describe-driven archive response status: ' + response.getStatusCode());
 
@@ -172,7 +213,7 @@ public with sharing class ArchiveService {
 
 
         Http http = new Http();
-        HttpResponse response = http.send(request);
+        HttpResponse response = send(http, request);
 
         System.debug('ScArch archive response status: ' + response.getStatusCode());
 
@@ -204,7 +245,7 @@ public with sharing class ArchiveService {
 
 
         Http http = new Http();
-        HttpResponse response = http.send(request);
+        HttpResponse response = send(http, request);
 
         System.debug('ScArch archive update response status: ' + response.getStatusCode());
 
@@ -223,7 +264,7 @@ public with sharing class ArchiveService {
         }));
 
         Http http = new Http();
-        HttpResponse response = http.send(request);
+        HttpResponse response = send(http, request);
 
         if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
             throw new CalloutException('Token request failed with status ' + response.getStatusCode() + '.');
@@ -599,6 +640,6 @@ public with sharing class ArchiveService {
         request.setBody(payloadJson);
 
         Http http = new Http();
-        return http.send(request);
+        return send(http, request);
     }
 }

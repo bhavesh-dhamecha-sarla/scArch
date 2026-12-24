@@ -1291,7 +1291,7 @@ public with sharing class AdminController {
             request.setBody(JSON.serialize(payload));
 
             Http http = new Http();
-            HttpResponse response = http.send(request);
+            HttpResponse response = ArchiveService.send(http, request);
 
             if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
                 throw new AuraHandledException('Registration call failed with status ' + response.getStatusCode());
@@ -1449,7 +1449,7 @@ public with sharing class AdminController {
 
 
             Http http = new Http();
-            HttpResponse response = http.send(request);
+            HttpResponse response = ArchiveService.send(http, request);
 
             System.debug('ScArch registerInstance response status: ' + response.getStatusCode());
 
@@ -1519,7 +1519,7 @@ public with sharing class AdminController {
             request.setBody(JSON.serialize(payload));
 
             Http http = new Http();
-            HttpResponse response = http.send(request);
+            HttpResponse response = ArchiveService.send(http, request);
 
             if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
                 throw new AuraHandledException('Key validation failed with status ' + response.getStatusCode());

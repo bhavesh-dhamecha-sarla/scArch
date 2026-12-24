@@ -149,7 +149,7 @@ All requests send `Authorization: Bearer <token>` (except the token call) and
 | Who can view archives | `AccessControl.requireUser()`: `Viewer` or admin. |
 | CRUD/FLS & sharing | Dynamic SOQL runs with `AccessLevel.USER_MODE`; configuration queries use `WITH USER_MODE`; configuration DML uses `as user`. Object and field names are validated against the schema before use in dynamic SOQL. |
 | Secrets | Stored in a protected custom setting; never returned to the browser (UI receives only `hasClientSecret`); not written to debug logs. |
-| Logs | No request/response bodies, tokens or endpoints in `System.debug`. |
+| Logs | **Temporary:** every server call goes through `ArchiveService.send`, which logs the request and response at INFO with passwords, tokens and secrets masked (`***`). Set `ArchiveService.logCallouts` to `false` (or remove the logging) before security review. |
 
 ## 7. Testing
 

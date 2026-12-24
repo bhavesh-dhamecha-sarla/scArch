@@ -216,7 +216,7 @@ public with sharing class ArchivedDataController {
 
 
             Http http = new Http();
-            HttpResponse response = http.send(request);
+            HttpResponse response = ArchiveService.send(http, request);
 
             System.debug('ScArch generic table response status: ' + response.getStatusCode());
 
