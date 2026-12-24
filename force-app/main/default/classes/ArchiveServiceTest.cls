@@ -354,7 +354,8 @@ private class ArchiveServiceTest {
         upsert setting;
 
         String namedCredential = ArchiveService.getDefaultNamedCredential();
-        System.assertEquals('Server_API', namedCredential);
+        System.assertEquals(ArchiveService.DEFAULT_NAMED_CREDENTIAL, namedCredential);
+            System.assert(namedCredential.endsWith(ArchiveService.DEFAULT_NAMED_CREDENTIAL));
 
         String describePayload = ArchiveService.buildDescribeDrivenArchiveJobPayload(
             'org1', 'sandbox', 'Account', Date.today().addDays(-5), Date.today(),
@@ -397,11 +398,11 @@ private class ArchiveServiceTest {
         Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
 
         Test.startTest();
-        HttpResponse describeResponse = ArchiveService.sendDescribeDrivenArchiveJob('Server_API', '{"objectName":"Account"}');
-        HttpResponse archiveResponse = ArchiveService.sendArchiveJobRequest('Server_API', '{"objectName":"Account"}');
-        HttpResponse updateResponse = ArchiveService.sendArchiveJobUpdateRequest('Server_API', 'job-1', '{"status":"done"}');
-        HttpResponse payloadResponse = ArchiveService.sendArchivePayload('Server_API', '{"records":[]}');
-        String token = ArchiveService.getOdooAccessToken('Server_API', 'api_user', 'secret');
+        HttpResponse describeResponse = ArchiveService.sendDescribeDrivenArchiveJob(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{"objectName":"Account"}');
+        HttpResponse archiveResponse = ArchiveService.sendArchiveJobRequest(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{"objectName":"Account"}');
+        HttpResponse updateResponse = ArchiveService.sendArchiveJobUpdateRequest(ArchiveService.DEFAULT_NAMED_CREDENTIAL, 'job-1', '{"status":"done"}');
+        HttpResponse payloadResponse = ArchiveService.sendArchivePayload(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{"records":[]}');
+        String token = ArchiveService.getOdooAccessToken(ArchiveService.DEFAULT_NAMED_CREDENTIAL, 'api_user', 'secret');
         Test.stopTest();
 
         System.assertEquals(200, describeResponse.getStatusCode());
@@ -439,7 +440,7 @@ private class ArchiveServiceTest {
 
         Test.setMock(HttpCalloutMock.class, new LegacyArchiveApiMock());
         Test.startTest();
-        ArchiveBatch batch = new ArchiveBatch('Server_API');
+        ArchiveBatch batch = new ArchiveBatch(ArchiveService.DEFAULT_NAMED_CREDENTIAL);
         batch.execute(null, new List<Archive_Configuration__c>{parent});
         batch.finish(null);
         ArchiveScheduler.scheduleDaily();

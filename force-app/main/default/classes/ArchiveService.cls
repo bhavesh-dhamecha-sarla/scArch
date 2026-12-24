@@ -2,8 +2,13 @@ public with sharing class ArchiveService {
     // Named Credentials shipped with the package; both use the Server External Credential.
     // Server_API (/api/v1) is used for every call. Server_API_v2 (/api/v2) is used only to
     // register an org whose archive is stored in the customer's own SQL Server database.
-    public static final String DEFAULT_NAMED_CREDENTIAL = 'Server_API';
-    public static final String CUSTOMER_STORAGE_NAMED_CREDENTIAL = 'Server_API_v2';
+    // In a subscriber org the packaged credentials carry the package namespace
+    // (e.g. Sc_Arch__Server_API), and callout: must use that full name.
+    private static final String NAMESPACE_PREFIX = ArchiveService.class.getName().contains('.')
+        ? ArchiveService.class.getName().substringBefore('.') + '__'
+        : '';
+    public static final String DEFAULT_NAMED_CREDENTIAL = NAMESPACE_PREFIX + 'Server_API';
+    public static final String CUSTOMER_STORAGE_NAMED_CREDENTIAL = NAMESPACE_PREFIX + 'Server_API_v2';
     public class ArchiveResult {
         public Id configId;
         public Boolean success;

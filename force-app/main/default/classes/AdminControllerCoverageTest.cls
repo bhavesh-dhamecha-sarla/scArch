@@ -38,7 +38,7 @@ private class AdminControllerCoverageTest {
         Test.setMock(HttpCalloutMock.class, mock);
 
         Test.startTest();
-        AdminController.submitObjectDetailArchiveJobs('Server_API', new List<String>{ 'Account_row1_Parent' });
+        AdminController.submitObjectDetailArchiveJobs(ArchiveService.DEFAULT_NAMED_CREDENTIAL, new List<String>{ 'Account_row1_Parent' });
         Test.stopTest();
 
         System.assert(mock.jobCalls >= 1, 'An archive job should be sent for the parent configuration');
@@ -53,7 +53,7 @@ private class AdminControllerCoverageTest {
 
         Test.startTest();
         AdminController.submitObjectDetailArchiveJobs(null, new List<String>{ 'Anything' });
-        AdminController.submitObjectDetailArchiveJobs('Server_API', new List<String>());
+        AdminController.submitObjectDetailArchiveJobs(ArchiveService.DEFAULT_NAMED_CREDENTIAL, new List<String>());
         Test.stopTest();
 
         System.assertEquals(0, mock.totalCalls, 'No callout should be made without a credential or configurations');
@@ -82,8 +82,8 @@ private class AdminControllerCoverageTest {
         };
 
         Test.startTest();
-        AdminController.submitQuickScheduleArchiveJobs('Server_API', entries);
-        AdminController.submitQuickScheduleArchiveJobs('Server_API', new List<Object>());
+        AdminController.submitQuickScheduleArchiveJobs(ArchiveService.DEFAULT_NAMED_CREDENTIAL, entries);
+        AdminController.submitQuickScheduleArchiveJobs(ArchiveService.DEFAULT_NAMED_CREDENTIAL, new List<Object>());
         Test.stopTest();
 
         System.assertEquals(1, mock.jobCalls, 'Exactly one job should be sent (the second entry is incomplete)');
@@ -102,7 +102,7 @@ private class AdminControllerCoverageTest {
         Boolean failed = false;
         Test.startTest();
         try {
-            AdminController.submitQuickScheduleArchiveJobs('Server_API', entries);
+            AdminController.submitQuickScheduleArchiveJobs(ArchiveService.DEFAULT_NAMED_CREDENTIAL, entries);
         } catch (AuraHandledException e) {
             failed = true;
         }
@@ -129,7 +129,7 @@ private class AdminControllerCoverageTest {
         Boolean failed = false;
         Test.startTest();
         try {
-            AdminController.submitQuickScheduleArchiveJobs('Server_API', entries);
+            AdminController.submitQuickScheduleArchiveJobs(ArchiveService.DEFAULT_NAMED_CREDENTIAL, entries);
         } catch (Exception e) {
             failed = true;
         }
@@ -440,8 +440,8 @@ private class AdminControllerCoverageTest {
         Test.setMock(HttpCalloutMock.class, mock);
 
         Test.startTest();
-        HttpResponse updateResponse = ArchiveService.sendArchiveJobUpdateRequest('Server_API', 'job-1', '{}');
-        HttpResponse pushResponse = ArchiveService.sendArchivePayload('Server_API', '{}');
+        HttpResponse updateResponse = ArchiveService.sendArchiveJobUpdateRequest(ArchiveService.DEFAULT_NAMED_CREDENTIAL, 'job-1', '{}');
+        HttpResponse pushResponse = ArchiveService.sendArchivePayload(ArchiveService.DEFAULT_NAMED_CREDENTIAL, '{}');
         Test.stopTest();
 
         System.assertEquals(200, updateResponse.getStatusCode());
@@ -485,7 +485,7 @@ private class AdminControllerCoverageTest {
         System.assertEquals('success', result.get('status'));
         Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.registrationBody);
         System.assertEquals(true, sent.get('dataHosted'), 'dataHosted must be true for a customer-managed database');
-        System.assertEquals('callout:Server_API_v2/init/scArchRegistration', mock.registrationEndpoint, 'Own-database registration goes to /api/v2');
+        System.assertEquals('callout:' + ArchiveService.CUSTOMER_STORAGE_NAMED_CREDENTIAL + '/init/scArchRegistration', mock.registrationEndpoint, 'Own-database registration goes to /api/v2');
         Map<String, Object> storage = (Map<String, Object>) sent.get('archiveStorage');
         System.assertEquals('mssql', storage.get('engine'));
         System.assertEquals('sql.customer.com', storage.get('host'), 'Values are trimmed');
@@ -519,7 +519,7 @@ private class AdminControllerCoverageTest {
         Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.registrationBody);
         System.assertEquals(false, sent.get('dataHosted'));
         System.assertEquals(false, sent.containsKey('archiveStorage'));
-        System.assertEquals('callout:Server_API/init/scArchRegistration', mock.registrationEndpoint, 'scArch-hosted registration goes to /api/v1');
+        System.assertEquals('callout:' + ArchiveService.DEFAULT_NAMED_CREDENTIAL + '/init/scArchRegistration', mock.registrationEndpoint, 'scArch-hosted registration goes to /api/v1');
         }
     }
 
