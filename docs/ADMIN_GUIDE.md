@@ -39,7 +39,7 @@ What gets installed:
 | Component | Name |
 |---|---|
 | Lightning app | scArch |
-| Tabs | scArch Admin Center, Archive Configurations |
+| Tabs | scArch Admin Center, Archived Data, Archive Configurations |
 | Permission sets | scArch Admin, scArch User |
 | Named Credentials | Server_API (all calls), Server_API_v2 (registration with your own database only) |
 | External client app | **Not included** – you create it after install (see *Connect scArch to this org*) |
@@ -171,22 +171,26 @@ scArch Admin permission set. Check it under **Setup → Scheduled Jobs**.
 
 ## 7. Show archived data to users
 
-The **scArch Archived Data** component (`archivedDataTable`) shows archived
-records in a paged table.
+**Archived Data tab (no setup needed).** The scArch app includes an **Archived Data** tab.
+Users pick an archived object from the list and see its archived records. Only objects that
+have an Archive Configuration are listed. The tab is visible to users with the **scArch
+Admin** or **scArch Viewer** permission set.
 
-1. Edit any App, Home or Record page in Lightning App Builder.
-2. Drag in **archivedDataTable** and set:
+**On your own pages (optional).** To show archived records on a record, app or home page,
+edit the page in Lightning App Builder and add **archivedDataTable** (under *Custom –
+Managed*):
 
 | Property | Meaning | Default |
 |---|---|---|
-| Object Name | API name of an object that has an Archive Configuration | (blank, user picks) |
+| Object Name | API name of an object that has an Archive Configuration | (blank) |
 | Field Set API Name | Field set that controls the columns | configured fields |
 | Date Range JSON | Optional fixed date filter | — |
 | Sort JSON | Sort order | `[{"field":"Id","direction":"asc"}]` |
 | Page Size | Rows per page | 20 |
 | Title | Card title | Archived Data |
 
-Users need the **scArch User** (or Admin) permission set to load data.
+The **scArch Archived Data** component (the same object picker as the tab) can also be
+added to app and home pages.
 
 ## 8. Troubleshooting
 

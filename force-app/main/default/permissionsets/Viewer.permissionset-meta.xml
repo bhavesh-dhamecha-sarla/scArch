@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>Archiver</application>
+        <visible>true</visible>
+    </applicationVisibilities>
     <classAccesses>
         <apexClass>ArchivedDataController</apexClass>
         <enabled>true</enabled>
@@ -93,4 +97,8 @@
         <object>Archive_Configuration__c</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
+    <tabSettings>
+        <tab>Archived_Data</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
 </PermissionSet>

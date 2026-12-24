@@ -10,6 +10,7 @@
     <label>scArch</label>
     <navType>Standard</navType>
     <tabs>Admin_Center</tabs>
+    <tabs>Archived_Data</tabs>
     <tabs>Archive_Configuration__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

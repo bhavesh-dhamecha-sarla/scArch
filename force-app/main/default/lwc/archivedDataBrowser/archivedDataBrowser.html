@@ -1,0 +1,32 @@
+<template>
+  <lightning-card title="Archived Data" icon-name="standard:archive">
+    <div class="slds-p-horizontal_medium">
+      <template lwc:if={errorMessage}>
+        <div class="slds-text-color_error slds-m-bottom_small">{errorMessage}</div>
+      </template>
+      <template lwc:if={showEmptyState}>
+        <div class="slds-text-color_weak slds-m-bottom_small">
+          No archived objects yet. Schedule an object in the scArch Admin Center (Quick Schedule or Object Details)
+          to see its archived records here.
+        </div>
+      </template>
+      <template lwc:if={hasObjects}>
+        <lightning-combobox
+          class="slds-m-bottom_medium"
+          label="Archived object"
+          options={objectOptions}
+          value={selectedObject}
+          onchange={handleObjectChange}
+        ></lightning-combobox>
+      </template>
+    </div>
+    <template for:each={tables} for:item="table">
+      <c-archived-data-table
+        key={table.key}
+        object-name={table.objectName}
+        title={table.title}
+        page-size="20"
+      ></c-archived-data-table>
+    </template>
+  </lightning-card>
+</template>

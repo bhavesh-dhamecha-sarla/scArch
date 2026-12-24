@@ -110,6 +110,10 @@
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
+        <tab>Archived_Data</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
         <tab>Archive_Configuration__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>

@@ -40,6 +40,7 @@ never deleted before the archive copy is confirmed.
 | `adminCenter` | Six-tab admin console (Registration, Subscription, Client Details, Object Details, Quick Schedule, Scheduled Jobs). Also exposed as the *scArch Admin Center* tab. |
 | `fieldPicker` | Field selection used by Object Details. |
 | `archiveObjectTable` | Scheduled-jobs list with edit/delete. |
+| `archivedDataBrowser` | **Archived Data** tab: object picker (configured objects) above `archivedDataTable`. |
 | `archivedDataTable` | Reusable paged table of archived records for App/Home/Record pages. |
 
 ### Trigger

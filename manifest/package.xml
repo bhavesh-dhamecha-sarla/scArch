@@ -35,6 +35,7 @@
     </types>
     <types>
         <members>Admin_Center</members>
+        <members>Archived_Data</members>
         <members>Archive_Configuration__c</members>
         <name>CustomTab</name>
     </types>
@@ -46,6 +47,7 @@
         <members>adminCenter</members>
         <members>archiveObjectTable</members>
         <members>fieldPicker</members>
+        <members>archivedDataBrowser</members>
         <members>archivedDataTable</members>
         <name>LightningComponentBundle</name>
     </types>
