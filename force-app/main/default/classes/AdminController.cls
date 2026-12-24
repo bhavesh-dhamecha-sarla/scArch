@@ -952,6 +952,26 @@ public with sharing class AdminController {
         return saveObjectDetailConfiguration(configJson);
     }
 
+    // The archive job on the server belongs to the parent configuration. For a child
+    // configuration, return its parent's name so the parent's job is re-sent.
+    @TestVisible
+    private static String getParentConfigName(Archive_Configuration__c config) {
+        if (config.Is_Parent__c == true) {
+            return config.Name;
+        }
+        if (String.isBlank(config.Parent_Object__c)) {
+            return null;
+        }
+        List<Archive_Configuration__c> parents = [
+            SELECT Name FROM Archive_Configuration__c
+            WHERE Object_Name__c = :config.Parent_Object__c AND Is_Parent__c = true
+            WITH USER_MODE
+            ORDER BY LastModifiedDate DESC
+            LIMIT 1
+        ];
+        return parents.isEmpty() ? null : parents[0].Name;
+    }
+
     @AuraEnabled
     public static Boolean updateArchiveConfiguration(Id configId, String configJson) {
         AccessControl.requireAdmin();
@@ -1009,10 +1029,6 @@ public with sharing class AdminController {
 
             update as user existingConfig;
 
-            // Remote update callout disabled for now to avoid "uncommitted work pending" errors.
-            // If you want to re-enable remote updates later, implement an asynchronous callout
-            // (Queueable/future) or perform the callout before DML.
-            System.debug('Skipping remote archive job update callout for config Id: ' + String.valueOf(existingConfig.Id));
 
             List<Object> selectedRelatedObjects = config.get('selectedRelatedObjects') instanceof List<Object>
                 ? (List<Object>) config.get('selectedRelatedObjects')
@@ -1077,6 +1093,14 @@ public with sharing class AdminController {
                         insert as user child;
                     }
                 }
+            }
+
+            // Tell the scArch server about the change: send the same create-job request as when
+            // scheduling. The server (FastAPI/Odoo) matches the existing job by object name.
+            // Sent asynchronously because a callout can't follow the DML above.
+            String parentConfigName = getParentConfigName(existingConfig);
+            if (String.isNotBlank(parentConfigName)) {
+                triggerArchiveJobsFuture(ArchiveService.getDefaultNamedCredential(), new List<String>{ parentConfigName });
             }
 
             return true;

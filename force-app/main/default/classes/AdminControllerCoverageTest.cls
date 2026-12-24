@@ -455,6 +455,30 @@ private class AdminControllerCoverageTest {
         }
     }
 
+    @IsTest
+    static void getParentConfigName_resolvesParentForEdits() {
+        System.runAs(TestUsers.admin()) {
+            Archive_Configuration__c parent = new Archive_Configuration__c(
+                Name = 'Account_rowP_Parent', Object_Name__c = 'Account', Is_Parent__c = true, Archive_Frequency__c = 'Daily'
+            );
+            insert parent;
+            Archive_Configuration__c child = new Archive_Configuration__c(
+                Name = 'Account_Contact_Child', Object_Name__c = 'Contact', Parent_Object__c = 'Account', Is_Parent__c = false
+            );
+            Archive_Configuration__c orphan = new Archive_Configuration__c(
+                Name = 'Orphan_Child', Object_Name__c = 'Case', Parent_Object__c = 'Opportunity', Is_Parent__c = false
+            );
+            insert new List<Archive_Configuration__c>{ child, orphan };
+
+            System.assertEquals('Account_rowP_Parent', AdminController.getParentConfigName(parent));
+            System.assertEquals('Account_rowP_Parent', AdminController.getParentConfigName(child), 'A child edit re-sends its parent job');
+            System.assertEquals(null, AdminController.getParentConfigName(orphan), 'No job is sent without a parent');
+            System.assertEquals(null, AdminController.getParentConfigName(
+                new Archive_Configuration__c(Name = 'Loose', Is_Parent__c = false)
+            ));
+        }
+    }
+
     // ---------- Registration: where archived data is stored ----------
 
     private static String customerStorageJson() {

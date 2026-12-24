@@ -103,6 +103,13 @@ Registration with the customer's own database is sent to `callout:Server_API_v2/
    - `POST callout:Server_API/auth/scArchToken` → bearer token
    - `POST callout:Server_API/archive/scArchCreateArchiveJob` (create) or `PUT …/archive/jobs/<id>` (update)
 
+### Edit a schedule
+Scheduled Jobs → Edit → `AdminController.updateArchiveConfiguration` saves the parent and child
+configurations, then re-sends the parent's job with the same create-job request
+(`POST callout:Server_API/archive/scArchCreateArchiveJob`, via `triggerArchiveJobsFuture`).
+FastAPI/Odoo match the existing job by object name. Editing a child configuration re-sends its
+parent's job.
+
 ### Nightly run
 `ArchiveScheduler` → `ArchiveBatch` → one job per parent configuration → stamps `Last_Archive_Date__c`.
 
